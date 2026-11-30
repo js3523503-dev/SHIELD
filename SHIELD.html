@@ -1,0 +1,1182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SHIELD Safety Prototype</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Manrope:wght@400;500;700;800&family=Noto+Sans+Devanagari&family=Noto+Sans+Bengali&family=Noto+Sans+Gurmukhi&family=Noto+Sans+Gujarati&family=Noto+Sans+Oriya&family=Noto+Sans+Tamil&family=Noto+Sans+Telugu&family=Noto+Sans+Kannada&family=Noto+Sans+Malayalam&family=Noto+Sans+Ol+Chiki&family=Noto+Sans+Meetei+Mayek&family=Noto+Naskh+Arabic&display=swap">
+<style>
+/* Layout: one phone-sized app shell; on wide screens a presenter console sits beside it. Single committed dark look. */
+:root{
+  color-scheme:dark;
+  --navy:#080d24; --panel:#111838; --panel2:#19224b; --line:#2a3468;
+  --text:#f6f7ff; --muted:#a9b1d9; --violet:#8b5cf6; --violet-deep:#4c2a9e;
+  --red:#ff3b55; --red-deep:#a8102a; --ok:#35d399; --warn:#ffbe3d; --white:#fff;
+  --display:"Sora","Noto Sans",system-ui,sans-serif;
+  --body:"Manrope","Noto Sans","Noto Sans Devanagari","Noto Sans Bengali","Noto Sans Gurmukhi","Noto Sans Gujarati","Noto Sans Oriya","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Malayalam","Noto Sans Ol Chiki","Noto Sans Meetei Mayek","Noto Naskh Arabic",system-ui,"Nirmala UI",sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:#04071a;color:var(--text);font-family:var(--body);font-size:14px;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #c4b5fd;outline-offset:2px}
+h1,h2,h3,p{margin:0}
+h2{font-family:var(--display);font-size:20px;line-height:1.3;text-wrap:balance}
+h3{font-family:var(--display);font-size:14px;line-height:1.35}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+.stage{height:100%;display:flex;justify-content:center;align-items:stretch;gap:48px}
+.console{display:none}
+.phone{position:relative;width:100%;max-width:520px;height:100%;display:flex;flex-direction:column;overflow:hidden;
+  background:radial-gradient(120% 55% at 50% -8%,#2d1b69 0%,rgba(45,27,105,0) 62%),var(--navy)}
+@media(min-width:960px){
+  .stage{align-items:center;padding:24px}
+  .console{display:flex;flex-direction:column;gap:18px;width:340px}
+  .phone{width:420px;height:min(880px,100%);border:1px solid var(--line);border-radius:34px;box-shadow:0 30px 90px #000a,0 0 0 8px #0d1230}
+}
+.console h1{font-family:var(--display);font-size:52px;letter-spacing:.1em;line-height:1}
+.console .tag{font-family:var(--display);font-size:17px;color:#d8ccff}
+.console p{color:var(--muted)}
+
+header.top{display:flex;align-items:center;gap:8px;padding:12px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+.brand{display:flex;align-items:center;gap:9px;background:none;border:0;padding:0;margin-inline-end:auto;min-width:0}
+.brand svg{width:30px;height:34px;flex:none}
+.brand b{font-family:var(--display);font-size:18px;letter-spacing:.16em}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:6px 11px;font-size:12px;font-weight:700;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+.pill.off{border-color:var(--warn);color:var(--warn)} .pill.off .dot{background:var(--warn)}
+
+main{flex:1;overflow-y:auto;overflow-x:hidden;padding:4px max(16px,env(safe-area-inset-right,0px)) 28px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px;scroll-behavior:auto}
+main>*{flex:none}
+nav.bottom{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);background:#0b1130}
+nav.bottom button{background:none;border:0;padding:9px 2px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font-size:11px;font-weight:700;min-width:0}
+nav.bottom button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.6}
+nav.bottom button[aria-current="page"]{color:#fff;background:linear-gradient(#8b5cf633,#8b5cf600)}
+nav.bottom button[aria-current="page"] svg{color:#b79cff}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.row.nowrap{flex-wrap:nowrap}
+.grow{flex:1;min-width:0}
+.muted{color:var(--muted)} .small{font-size:12px;line-height:1.5}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);padding:8px 13px;font-weight:700;text-align:center;min-width:0}
+.btn:hover{border-color:#6d5acf}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--violet);border-color:var(--violet);color:#0b0620}
+.btn.danger{background:linear-gradient(180deg,#e61d3c,var(--red-deep));border-color:#ff6b7f;color:#fff}
+.btn.big{min-height:56px;font-family:var(--display);font-size:16px;border-radius:16px;width:100%}
+.btn.sm{min-height:34px;padding:4px 10px;font-size:12px;border-radius:10px}
+.btn.ghost{background:transparent}
+
+.tagk{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;letter-spacing:.05em;border-radius:6px;padding:2px 7px;text-transform:uppercase;white-space:nowrap}
+.tagk.sim{border:1px dashed var(--warn);color:var(--warn)}
+.tagk.real{border:1px solid var(--ok);color:var(--ok)}
+.tagk.info{border:1px solid var(--line);color:var(--muted)}
+.note{border:1px dashed #ffbe3d88;background:#ffbe3d0f;border-radius:14px;padding:10px 12px;font-size:12px;color:#ffe3ac}
+.note.realn{border:1px solid #35d39966;background:#35d3990f;color:#bff2de}
+
+.hero{align-items:center;text-align:center;padding:20px 14px 16px;background:linear-gradient(180deg,#221a5c,var(--panel))}
+.ring{position:relative;width:132px;height:132px;border-radius:50%;display:grid;place-items:center;border:0;background:conic-gradient(from 210deg,var(--violet),#c4b5fd,var(--violet-deep),var(--violet));padding:0}
+.ring::before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--navy)}
+.ring svg{position:relative;width:70px;height:78px}
+.ring.on::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:2px solid #8b5cf666;animation:pulse 2.6s ease-out infinite}
+.ring.off{background:#3a4170;filter:saturate(.2)}
+@keyframes pulse{0%{transform:scale(.96);opacity:1}100%{transform:scale(1.12);opacity:0}}
+.status{font-family:var(--display);font-size:20px;font-weight:700;line-height:1.35}
+
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:13px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:start;min-width:0}
+.tile:hover{border-color:var(--violet)}
+.tile .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:#8b5cf62b;color:#cbb8ff}
+.tile.hot .ic{background:#ff3b5529;color:#ff8696}
+.tile b{font-family:var(--display);font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.tile small{color:var(--muted);font-size:11.5px;line-height:1.4}
+
+.switch{appearance:none;width:50px;height:29px;border-radius:99px;background:#39427a;position:relative;flex:none;cursor:pointer;margin:0}
+.switch::after{content:"";position:absolute;width:23px;height:23px;border-radius:50%;background:#fff;top:3px;left:3px;transition:transform .15s}
+.switch:checked{background:var(--violet)} .switch:checked::after{transform:translateX(21px)}
+
+input[type=text],input[type=tel],select,textarea{width:100%;background:#0a102b;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0;font-size:16px}
+textarea{resize:vertical;min-height:72px}
+label.f{display:flex;flex-direction:column;gap:5px;font-weight:700;font-size:12px;min-width:0}
+input[type=range]{width:100%;accent-color:var(--violet)}
+input[type=checkbox]:not(.switch){width:19px;height:19px;accent-color:var(--violet);flex:none}
+
+.gauge{width:100%;max-width:240px;align-self:center;display:block}
+.gauge text{font-family:var(--display);fill:var(--text)}
+canvas.wave{width:100%;height:62px;display:block;border-radius:12px;background:#0a102b}
+ul.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+ul.list li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);min-width:0}
+ul.list li:first-child{border-top:0}
+.time{font-variant-numeric:tabular-nums;font-size:11.5px;color:var(--muted)}
+.chip{display:inline-block;font-size:11px;font-weight:800;border-radius:99px;padding:2px 9px;line-height:1.7}
+.c-safe,.c-low,.c-ok{background:#35d39922;color:#6ee7b7}
+.c-suspicious,.c-mid{background:#ffbe3d22;color:#ffd37a}
+.c-abusive{background:#f472b622;color:#f9a8d4}
+.c-threatening,.c-high,.c-bad{background:#ff3b5530;color:#ff98a6}
+.c-phishing{background:#8b5cf633;color:#cbb8ff}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#0a102b;border-radius:12px;padding:3px;gap:3px}
+.tabs button{border:0;background:none;border-radius:9px;padding:8px 4px;font-weight:700;font-size:12px;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:var(--panel2);color:#fff}
+.msgbody{background:#0a102b;border-radius:12px;padding:10px 12px;overflow-wrap:anywhere}
+.veil{color:var(--muted);font-style:italic}
+code.hash{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;color:#b9c2ee;overflow-wrap:anywhere}
+pre{margin:0;overflow:auto;max-height:180px;background:#0a102b;border-radius:12px;padding:10px;font-size:10.5px;color:#cfd6ff}
+.route{width:100%;display:block;background:#0a102b;border-radius:14px}
+.bar{height:8px;background:#0a102b;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--violet),#c4b5fd);width:0}
+.count{font-family:var(--display);font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.chat{display:flex;flex-direction:column;gap:8px}
+.bubble{max-width:88%;padding:9px 13px;border-radius:16px;overflow-wrap:anywhere}
+.bubble.me{align-self:flex-end;background:var(--violet);color:#0b0620;border-bottom-right-radius:4px}
+.bubble.bot{align-self:flex-start;background:var(--panel2);border-bottom-left-radius:4px}
+.lang{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:11px 0}
+.lang:first-child{border-top:0}
+.lang button.pick{flex:1;min-width:0;background:none;border:0;padding:0;text-align:start;display:flex;flex-direction:column;gap:3px}
+.lang .native{font-size:17px;font-weight:700}
+.lang.sel .native{color:#c4b5fd}
+
+.banner{margin:0 max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));border-radius:14px;padding:10px 12px;background:var(--panel2);border:1px solid var(--violet);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.banner.bad{border-color:var(--red);background:#3a1030}
+#toast{position:absolute;left:16px;right:16px;bottom:76px;z-index:40;background:#fff;color:#111838;border-radius:12px;padding:11px 14px;font-weight:700;box-shadow:0 8px 30px #0009}
+
+.overlay{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;overflow-y:auto;padding:24px max(18px,env(safe-area-inset-right,0px)) 22px max(18px,env(safe-area-inset-left,0px));gap:14px;text-align:center}
+.overlay>*{flex:none}
+.overlay .sp{flex:1 0 0}
+.overlay.countdown{background:#06091c;justify-content:center}
+.overlay.sheet{background:var(--navy);text-align:start}
+.overlay.alarm{background:var(--red-deep);animation:flash .72s steps(1,end) infinite}
+.overlay.alarm.calm{animation:none}
+@keyframes flash{0%{background:#c80f2e}50%{background:#12082e}}
+.overlay.alarm .shake{animation:shake .14s linear infinite;display:flex;flex-direction:column;align-items:center;gap:14px}
+.overlay.alarm.calm .shake{animation:none}
+@keyframes shake{0%{transform:translate(0,0)}20%{transform:translate(-7px,3px) rotate(-.8deg)}40%{transform:translate(6px,-4px) rotate(.8deg)}60%{transform:translate(-5px,-2px)}80%{transform:translate(7px,3px) rotate(-.5deg)}100%{transform:translate(0,0)}}
+.alarm h2{font-size:29px;line-height:1.25}
+.alarm .local{font-size:19px;font-weight:700}
+.btn.white{background:#fff;color:#7a0a1e;border-color:#fff}
+.btn.dim{background:#0006;border-color:#fff8;color:#fff}
+
+.guide{margin:0 12px 8px;border-radius:16px;background:#fff;color:#12183c;padding:11px 13px;display:flex;flex-direction:column;gap:7px}
+.guide .btn{background:#12183c;color:#fff;border-color:#12183c}
+.guide .btn.ghost{background:transparent;color:#12183c}
+
+/* English supporting text keeps its own direction inside right-to-left layouts */
+#app[dir=rtl] :is(p,small,b,.small,.time,.chip,.btn,.grow,pre){unicode-bidi:plaintext}
+
+@media(prefers-reduced-motion:reduce){
+  .ring.on::after,.overlay.alarm,.overlay.alarm .shake{animation:none}
+  .overlay.alarm.motion{animation:flash .72s steps(1,end) infinite}
+  .overlay.alarm.motion .shake{animation:shake .14s linear infinite}
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <aside class="console" dir="ltr">
+    <h1>SHIELD</h1>
+    <div class="tag">Your Safety. Your Voice. Your Protection.</div>
+    <p>A proactive safety companion for women, girls and children in India. It watches for risk, deters, protects the inbox, checks on journeys and keeps a record, with the core demo working offline.</p>
+    <div class="row"><button class="btn primary" data-act="guide">Run guided demo</button><button class="btn" data-act="go" data-v="about">Real vs simulated</button></div>
+    <p class="small"><span class="tagk real">Real, on device</span> works as described in your browser.<br><span class="tagk sim">Simulated</span> is a scripted demonstration.</p>
+    <p class="small">Prototype only. Nobody is contacted. In an emergency call 112.</p>
+  </aside>
+  <div class="phone" id="app">
+    <header class="top" id="top" dir="ltr"></header>
+    <div class="banner" id="banner" hidden></div>
+    <div class="guide" id="guide" dir="ltr" hidden></div>
+    <main id="main"></main>
+    <nav class="bottom" id="nav" aria-label="Main"></nav>
+    <div id="toast" role="status" aria-live="polite" dir="auto" hidden></div>
+    <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="Safety alert" hidden></div>
+  </div>
+</div>
+<script>
+"use strict";
+(()=>{
+// Interface labels and sample warnings. All non-English text is an AI-written draft that no native speaker has reviewed.
+const KEYS = ["tagline","nHome","nGuard","nDigital","nJourney","nVault",
+"physical","digital","journey","vault","circle","assistant","language",
+"active","inactive","online","offline",
+"activate","stop","falseAlarm","imSafe",
+"warning","distress","missed","queued","harmful",
+"safe","suspicious","abusive","threatening","phishing",
+"review","block","report","preserve",
+"destination","startJourney","addContact","export"];
+
+// code, English name, native name, script, speech tag, draft tier (1 = draft, 2 = experimental), rtl
+const LANGS = [
+["en","English","English","Latin","en-IN",0],
+["as","Assamese","অসমীয়া","Bengali–Assamese","as-IN",1],
+["bn","Bengali","বাংলা","Bengali","bn-IN",1],
+["brx","Bodo","बर’","Devanagari","brx-IN",2],
+["doi","Dogri","डोगरी","Devanagari","doi-IN",2],
+["gu","Gujarati","ગુજરાતી","Gujarati","gu-IN",1],
+["hi","Hindi","हिन्दी","Devanagari","hi-IN",1],
+["kn","Kannada","ಕನ್ನಡ","Kannada","kn-IN",1],
+["ks","Kashmiri","کٲشُر","Perso-Arabic","ks-IN",2,1],
+["kok","Konkani","कोंकणी","Devanagari","kok-IN",2],
+["mai","Maithili","मैथिली","Devanagari","mai-IN",2],
+["ml","Malayalam","മലയാളം","Malayalam","ml-IN",1],
+["mni","Manipuri","ꯃꯩꯇꯩꯂꯣꯟ","Meetei Mayek","mni-IN",2],
+["mr","Marathi","मराठी","Devanagari","mr-IN",1],
+["ne","Nepali","नेपाली","Devanagari","ne-NP",1],
+["or","Odia","ଓଡ଼ିଆ","Odia","or-IN",1],
+["pa","Punjabi","ਪੰਜਾਬੀ","Gurmukhi","pa-IN",1],
+["sa","Sanskrit","संस्कृतम्","Devanagari","sa-IN",2],
+["sat","Santali","ᱥᱟᱱᱛᱟᱲᱤ","Ol Chiki","sat-IN",2],
+["sd","Sindhi","سنڌي","Perso-Arabic","sd-IN",2,1],
+["ta","Tamil","தமிழ்","Tamil","ta-IN",1],
+["te","Telugu","తెలుగు","Telugu","te-IN",1],
+["ur","Urdu","اردو","Perso-Arabic","ur-IN",1,1]
+];
+
+const T = {
+en:["Your Safety. Your Voice. Your Protection.","Home","Guard","Digital","Journey","Evidence",
+"Physical Safety Guardian","Digital Guardian","Safe Journey","Evidence Vault","Trusted Circle","AI Voice Assistant","Language",
+"Protection Active","Protection Inactive","Online","Offline",
+"Activate Protection","Stop","False Alarm","I am safe",
+"Warning! This device is protected.","Distress detected","Check-in missed","No internet. Alert saved and queued.","Harmful message quarantined",
+"Safe","Suspicious","Abusive","Threatening","Phishing",
+"Review","Block","Report","Preserve Evidence",
+"Destination","Start Journey","Add Contact","Export"],
+as:["আপোনাৰ সুৰক্ষা। আপোনাৰ কণ্ঠ। আপোনাৰ প্ৰতিৰক্ষা।","ঘৰ","প্ৰহৰী","ডিজিটেল","যাত্ৰা","প্ৰমাণ",
+"শাৰীৰিক সুৰক্ষা প্ৰহৰী","ডিজিটেল প্ৰহৰী","সুৰক্ষিত যাত্ৰা","প্ৰমাণ ভঁৰাল","বিশ্বাসী পৰিধি","এআই কণ্ঠ সহায়ক","ভাষা",
+"সুৰক্ষা সক্ৰিয়","সুৰক্ষা নিষ্ক্ৰিয়","অনলাইন","অফলাইন",
+"সুৰক্ষা সক্ৰিয় কৰক","বন্ধ কৰক","ভুল সতৰ্কবাণী","মই সুৰক্ষিত",
+"সাৱধান! এই ডিভাইচটো সুৰক্ষিত।","বিপদৰ সংকেত ধৰা পৰিছে","চেক-ইন বাদ পৰিল","ইণ্টাৰনেট নাই। সতৰ্কবাণী সাঁচি শাৰীত ৰখা হ’ল।","ক্ষতিকাৰক বাৰ্তা পৃথক কৰা হ’ল",
+"সুৰক্ষিত","সন্দেহজনক","অপমানজনক","ভাবুকিমূলক","ফিচিং",
+"পৰীক্ষা কৰক","ব্লক কৰক","ৰিপৰ্ট কৰক","প্ৰমাণ সংৰক্ষণ কৰক",
+"গন্তব্যস্থান","যাত্ৰা আৰম্ভ কৰক","যোগাযোগ যোগ কৰক","ৰপ্তানি কৰক"],
+bn:["আপনার সুরক্ষা। আপনার কণ্ঠ। আপনার প্রতিরক্ষা।","হোম","প্রহরী","ডিজিটাল","যাত্রা","প্রমাণ",
+"শারীরিক সুরক্ষা প্রহরী","ডিজিটাল প্রহরী","নিরাপদ যাত্রা","প্রমাণ ভান্ডার","বিশ্বস্ত বৃত্ত","এআই ভয়েস সহায়ক","ভাষা",
+"সুরক্ষা সক্রিয়","সুরক্ষা নিষ্ক্রিয়","অনলাইন","অফলাইন",
+"সুরক্ষা চালু করুন","থামান","ভুল সতর্কতা","আমি নিরাপদ",
+"সাবধান! এই ডিভাইসটি সুরক্ষিত।","বিপদের সংকেত শনাক্ত হয়েছে","চেক-ইন করা হয়নি","ইন্টারনেট নেই। সতর্কবার্তা সংরক্ষণ করে সারিতে রাখা হয়েছে।","ক্ষতিকর বার্তা আলাদা করে রাখা হয়েছে",
+"নিরাপদ","সন্দেহজনক","অপমানজনক","হুমকিমূলক","ফিশিং",
+"পর্যালোচনা","ব্লক করুন","রিপোর্ট করুন","প্রমাণ সংরক্ষণ করুন",
+"গন্তব্য","যাত্রা শুরু করুন","পরিচিতি যোগ করুন","রপ্তানি করুন"],
+brx:["नोंथांनि रैखाथि। नोंथांनि गारां। नोंथांनि रैखाखान्थि।","नʼ","सान्थ्रि","डिजिटेल","दावबायनाय","फोरमान",
+"देहायारि रैखाथि सान्थ्रि","डिजिटेल सान्थ्रि","रैखाथि दावबायनाय","फोरमान बाख्रि","फोथायनो हाथाव सुबुं","एआइ गारां हेफाजाबगिरि","राव",
+"रैखाथि मावबाय","रैखाथि बन्द","अनलाइन","अफलाइन",
+"रैखाथि जागाय","थाद","नंखाय खौरां","आं रैखाथियाव दं",
+"सांग्रां! बे आइजेनखौ रैखा खालामनाय जादों।","खैफोद सिनायनाय जाबाय","चेक-इन जायाखै","इन्टारनेट गैया। खौरांखौ थिना दोन्नाय जाबाय।","गाज्रि खौरांखौ आलादा दोनबाय",
+"रैखाथि","सन्देह","गाज्रि बुंनाय","गिखांनाय","फिसिं",
+"नायफिन","हेंथा हो","खौरां हो","फोरमान रैखा",
+"थांग्रा जायगा","दावबायनाय जागाय","सुबुं दाजाब","दैथायहर"],
+doi:["तुंदी सुरक्षा। तुंदी अवाज। तुंदा बचाऽ।","घर","पैहरा","डिजिटल","यात्रा","सबूत",
+"शरीरक सुरक्षा पैहरेदार","डिजिटल पैहरेदार","सुरक्षत यात्रा","सबूत तजौरी","भरोसेमंद घेरा","एआई अवाज सहायक","भाशा",
+"सुरक्षा चालू ऐ","सुरक्षा बंद ऐ","ऑनलाइन","ऑफलाइन",
+"सुरक्षा चालू करो","रोको","गलत चेतावनी","में सुरक्षत आं",
+"खबरदार! एह् डिवाइस सुरक्षत ऐ।","खतरे दा संकेत मिलेआ","चेक-इन छुट्टी गेआ","इंटरनेट नेईं ऐ। चेतावनी सांभियै कतार च रक्खी ऐ।","नुकसानदेह सनेहा बक्ख रक्खेआ",
+"सुरक्षत","शक्की","गालीभरेआ","धमकीभरेआ","फिशिंग",
+"जांचो","ब्लॉक करो","रिपोर्ट करो","सबूत सांभो",
+"मंजल","यात्रा शुरू करो","संपर्क जोड़ो","निर्यात करो"],
+gu:["તમારી સુરક્ષા. તમારો અવાજ. તમારું રક્ષણ.","હોમ","રક્ષક","ડિજિટલ","મુસાફરી","પુરાવા",
+"શારીરિક સુરક્ષા રક્ષક","ડિજિટલ રક્ષક","સુરક્ષિત મુસાફરી","પુરાવા તિજોરી","વિશ્વાસુ વર્તુળ","એઆઈ વૉઇસ સહાયક","ભાષા",
+"સુરક્ષા ચાલુ છે","સુરક્ષા બંધ છે","ઑનલાઇન","ઑફલાઇન",
+"સુરક્ષા ચાલુ કરો","રોકો","ખોટી ચેતવણી","હું સુરક્ષિત છું",
+"ચેતવણી! આ ઉપકરણ સુરક્ષિત છે.","સંકટનો સંકેત મળ્યો","ચેક-ઇન ચૂકી ગયા","ઇન્ટરનેટ નથી. ચેતવણી સાચવીને કતારમાં મૂકી છે.","હાનિકારક સંદેશ અલગ રાખ્યો",
+"સુરક્ષિત","શંકાસ્પદ","અપમાનજનક","ધમકીભર્યો","ફિશિંગ",
+"તપાસો","બ્લૉક કરો","રિપોર્ટ કરો","પુરાવો સાચવો",
+"ગંતવ્ય સ્થાન","મુસાફરી શરૂ કરો","સંપર્ક ઉમેરો","નિકાસ કરો"],
+hi:["आपकी सुरक्षा। आपकी आवाज़। आपका बचाव।","होम","प्रहरी","डिजिटल","यात्रा","सबूत",
+"शारीरिक सुरक्षा प्रहरी","डिजिटल प्रहरी","सुरक्षित यात्रा","सबूत तिजोरी","भरोसेमंद लोग","एआई वॉइस सहायक","भाषा",
+"सुरक्षा चालू है","सुरक्षा बंद है","ऑनलाइन","ऑफ़लाइन",
+"सुरक्षा चालू करें","रोकें","गलत अलार्म","मैं सुरक्षित हूँ",
+"चेतावनी! यह डिवाइस सुरक्षित है।","संकट का संकेत मिला","चेक-इन छूट गया","इंटरनेट नहीं है। अलर्ट सहेजकर कतार में रखा गया है।","हानिकारक संदेश अलग रखा गया",
+"सुरक्षित","संदिग्ध","अपमानजनक","धमकी भरा","फ़िशिंग",
+"जाँचें","ब्लॉक करें","रिपोर्ट करें","सबूत सहेजें",
+"गंतव्य","यात्रा शुरू करें","संपर्क जोड़ें","निर्यात करें"],
+kn:["ನಿಮ್ಮ ಸುರಕ್ಷತೆ. ನಿಮ್ಮ ಧ್ವನಿ. ನಿಮ್ಮ ರಕ್ಷಣೆ.","ಮುಖಪುಟ","ರಕ್ಷಕ","ಡಿಜಿಟಲ್","ಪ್ರಯಾಣ","ಸಾಕ್ಷ್ಯ",
+"ದೈಹಿಕ ಸುರಕ್ಷತಾ ರಕ್ಷಕ","ಡಿಜಿಟಲ್ ರಕ್ಷಕ","ಸುರಕ್ಷಿತ ಪ್ರಯಾಣ","ಸಾಕ್ಷ್ಯ ಭಂಡಾರ","ವಿಶ್ವಾಸಾರ್ಹ ವಲಯ","ಎಐ ಧ್ವನಿ ಸಹಾಯಕ","ಭಾಷೆ",
+"ರಕ್ಷಣೆ ಸಕ್ರಿಯವಾಗಿದೆ","ರಕ್ಷಣೆ ನಿಷ್ಕ್ರಿಯವಾಗಿದೆ","ಆನ್‌ಲೈನ್","ಆಫ್‌ಲೈನ್",
+"ರಕ್ಷಣೆ ಸಕ್ರಿಯಗೊಳಿಸಿ","ನಿಲ್ಲಿಸಿ","ತಪ್ಪು ಎಚ್ಚರಿಕೆ","ನಾನು ಸುರಕ್ಷಿತವಾಗಿದ್ದೇನೆ",
+"ಎಚ್ಚರಿಕೆ! ಈ ಸಾಧನವನ್ನು ರಕ್ಷಿಸಲಾಗಿದೆ.","ಸಂಕಷ್ಟದ ಸೂಚನೆ ಪತ್ತೆಯಾಗಿದೆ","ಚೆಕ್-ಇನ್ ತಪ್ಪಿದೆ","ಇಂಟರ್ನೆಟ್ ಇಲ್ಲ. ಎಚ್ಚರಿಕೆಯನ್ನು ಉಳಿಸಿ ಸರದಿಯಲ್ಲಿ ಇಡಲಾಗಿದೆ.","ಹಾನಿಕಾರಕ ಸಂದೇಶವನ್ನು ಪ್ರತ್ಯೇಕಿಸಲಾಗಿದೆ",
+"ಸುರಕ್ಷಿತ","ಅನುಮಾನಾಸ್ಪದ","ನಿಂದನೀಯ","ಬೆದರಿಕೆ","ಫಿಶಿಂಗ್",
+"ಪರಿಶೀಲಿಸಿ","ನಿರ್ಬಂಧಿಸಿ","ವರದಿ ಮಾಡಿ","ಸಾಕ್ಷ್ಯ ಉಳಿಸಿ",
+"ಗಮ್ಯಸ್ಥಾನ","ಪ್ರಯಾಣ ಆರಂಭಿಸಿ","ಸಂಪರ್ಕ ಸೇರಿಸಿ","ರಫ್ತು ಮಾಡಿ"],
+ks:["تُہنٛز حِفاظت۔ تُہنٛز آواز۔ تُہنٛد بچاو۔","گَرٕ","راچھ","ڈیجیٹل","سَفَر","ثبوٗت",
+"جِسمٲنی حِفاظتُک راچھ","ڈیجیٹل راچھ","محفوٗظ سَفَر","ثبوٗت خزانہٕ","بروسہٕ وٲلۍ لُکھ","اے آئی آواز مددگار","زَبان",
+"حِفاظت چھِ چالوٗ","حِفاظت چھِ بند","آن لائن","آف لائن",
+"حِفاظت کٔرِو چالوٗ","ٹھہرٲوِو","غلط خبرداری","بہٕ چھُس محفوٗظ",
+"خبردار! یہِ آلہٕ چھُ محفوٗظ۔","خطرُک اِشارٕ لَبنہٕ آو","چیک اِن روٗد","انٹرنیٹ چھُنہٕ۔ خبر آیہِ سانٛبِتھ قطارِ منٛز تھاونہٕ۔","نۄقصان دِنہٕ وول پیغام آو بیۆن تھاونہٕ",
+"محفوٗظ","شَکی","بدزَبانی","دَمکی","فِشنگ",
+"وُچھِو","بلاک کٔرِو","رپورٹ کٔرِو","ثبوٗت سانٛبِو",
+"منزل","سَفَر کٔرِو شروٗع","رابطہٕ رَلٲوِو","برآمد کٔرِو"],
+kok:["तुमची सुरक्षा. तुमचो आवाज. तुमची राखण.","घर","राखणदार","डिजिटल","प्रवास","पुरावो",
+"शारिरीक सुरक्षा राखणदार","डिजिटल राखणदार","सुरक्षीत प्रवास","पुरावो तिजोरी","विस्वासाचें वर्तुळ","एआय आवाज साहाय्यक","भास",
+"राखण चालू आसा","राखण बंद आसा","ऑनलायन","ऑफलायन",
+"राखण चालू करात","थांबयात","फट शिटकावणी","हांव सुरक्षीत आसां",
+"शिटकावणी! हें उपकरण सुरक्षीत आसा.","संकटाची खूण मेळ्ळ्या","चेक-इन चुकलें","इंटरनेट ना. शिटकावणी सांबाळून रांकेंत दवरल्या.","हानीकारक संदेश वेगळो दवरला",
+"सुरक्षीत","दुबावी","अपमानकारक","धमकेचो","फिशिंग",
+"तपासात","ब्लॉक करात","रिपोर्ट करात","पुरावो सांबाळात",
+"वचपाची सुवात","प्रवास सुरू करात","संपर्क जोडात","निर्यात करात"],
+mai:["अहाँक सुरक्षा। अहाँक आवाज। अहाँक बचाव।","घर","पहरेदार","डिजिटल","यात्रा","साक्ष्य",
+"शारीरिक सुरक्षा पहरेदार","डिजिटल पहरेदार","सुरक्षित यात्रा","साक्ष्य तिजोरी","विश्वासी घेरा","एआई आवाज सहायक","भाषा",
+"सुरक्षा चालू अछि","सुरक्षा बन्द अछि","ऑनलाइन","ऑफलाइन",
+"सुरक्षा चालू करू","रोकू","गलत चेतावनी","हम सुरक्षित छी",
+"चेतावनी! ई डिवाइस सुरक्षित अछि।","संकटक संकेत भेटल","चेक-इन छूटि गेल","इंटरनेट नहि अछि। चेतावनी सहेजि कऽ पाँतिमे राखल गेल।","हानिकारक सन्देश अलग राखल गेल",
+"सुरक्षित","संदिग्ध","अपमानजनक","धमकीबला","फिशिंग",
+"जाँचू","ब्लॉक करू","रिपोर्ट करू","साक्ष्य सहेजू",
+"गन्तव्य","यात्रा शुरू करू","सम्पर्क जोड़ू","निर्यात करू"],
+ml:["നിങ്ങളുടെ സുരക്ഷ. നിങ്ങളുടെ ശബ്ദം. നിങ്ങളുടെ സംരക്ഷണം.","ഹോം","കാവൽ","ഡിജിറ്റൽ","യാത്ര","തെളിവ്",
+"ശാരീരിക സുരക്ഷാ കാവൽ","ഡിജിറ്റൽ കാവൽ","സുരക്ഷിത യാത്ര","തെളിവ് ശേഖരം","വിശ്വസ്ത വലയം","എഐ ശബ്ദ സഹായി","ഭാഷ",
+"സംരക്ഷണം സജീവം","സംരക്ഷണം നിർജ്ജീവം","ഓൺലൈൻ","ഓഫ്‌ലൈൻ",
+"സംരക്ഷണം ഓണാക്കുക","നിർത്തുക","തെറ്റായ അലാറം","ഞാൻ സുരക്ഷിതയാണ്",
+"മുന്നറിയിപ്പ്! ഈ ഉപകരണം സംരക്ഷിതമാണ്.","അപകട സൂചന കണ്ടെത്തി","ചെക്ക്-ഇൻ നഷ്ടമായി","ഇന്റർനെറ്റ് ഇല്ല. മുന്നറിയിപ്പ് സൂക്ഷിച്ച് ക്യൂവിൽ വെച്ചു.","ദോഷകരമായ സന്ദേശം മാറ്റിവെച്ചു",
+"സുരക്ഷിതം","സംശയാസ്പദം","അധിക്ഷേപം","ഭീഷണി","ഫിഷിംഗ്",
+"പരിശോധിക്കുക","തടയുക","റിപ്പോർട്ട് ചെയ്യുക","തെളിവ് സൂക്ഷിക്കുക",
+"ലക്ഷ്യസ്ഥാനം","യാത്ര തുടങ്ങുക","കോൺടാക്റ്റ് ചേർക്കുക","എക്സ്പോർട്ട്"],
+mni:["ꯅꯍꯥꯛꯀꯤ ꯉꯥꯛꯇꯣꯛꯄ꯫ ꯅꯍꯥꯛꯀꯤ ꯈꯣꯟꯖꯦꯜ꯫ ꯅꯍꯥꯛꯀꯤ ꯉꯥꯛ-ꯁꯦꯟ꯫","ꯌꯨꯝ","ꯉꯥꯛꯁꯦꯜ","ꯗꯤꯖꯤꯇꯦꯜ","ꯈꯣꯡꯆꯠ","ꯄ꯭ꯔꯃꯥꯟ",
+"ꯍꯛꯆꯥꯡꯒꯤ ꯉꯥꯛꯁꯦꯜ","ꯗꯤꯖꯤꯇꯦꯜ ꯉꯥꯛꯁꯦꯜ","ꯑꯁꯣꯏ ꯑꯉꯥꯛ ꯌꯥꯑꯣꯗꯕ ꯈꯣꯡꯆꯠ","ꯄ꯭ꯔꯃꯥꯟ ꯊꯝꯐꯝ","ꯊꯥꯖꯔꯕ ꯃꯤꯑꯣꯏꯁꯤꯡ","ꯑꯦ ꯑꯥꯏ ꯈꯣꯟꯖꯦꯜ ꯃꯇꯦꯡ","ꯂꯣꯟ",
+"ꯉꯥꯛ-ꯁꯦꯟ ꯍꯥꯡꯂꯦ","ꯉꯥꯛ-ꯁꯦꯟ ꯊꯤꯡꯂꯦ","ꯑꯣꯟꯂꯥꯏꯟ","ꯑꯣꯐꯂꯥꯏꯟ",
+"ꯉꯥꯛ-ꯁꯦꯟ ꯍꯥꯡꯕꯤꯌꯨ","ꯂꯦꯞꯄꯤꯌꯨ","ꯑꯔꯥꯟꯕ ꯆꯦꯛꯁꯤꯟꯋꯥ","ꯑꯩ ꯑꯁꯣꯏ ꯑꯉꯥꯛ ꯌꯥꯑꯣꯗꯦ",
+"ꯆꯦꯛꯁꯤꯟꯋꯥ! ꯈꯨꯠꯂꯥꯏ ꯑꯁꯤ ꯉꯥꯛꯇꯣꯛꯂꯦ꯫","ꯑꯋꯥꯕꯒꯤ ꯈꯨꯗꯝ ꯐꯪꯂꯦ","ꯆꯦꯛ-ꯏꯟ ꯇꯧꯗ꯭ꯔꯦ","ꯏꯟꯇꯔꯅꯦꯠ ꯂꯩꯇꯦ꯫ ꯆꯦꯛꯁꯤꯟꯋꯥ ꯊꯃꯖꯤꯟꯂꯦ꯫","ꯑꯀꯥꯌꯕ ꯄꯤꯕ ꯄꯥꯎ ꯇꯣꯉꯥꯟꯅ ꯊꯝꯂꯦ",
+"ꯑꯁꯣꯏ ꯌꯥꯑꯣꯗꯦ","ꯆꯤꯡꯅꯉꯥꯏ","ꯏꯀꯥꯏꯅꯤꯡꯉꯥꯏ","ꯑꯀꯤꯕ ꯄꯤꯕ","ꯐꯤꯁꯤꯡ",
+"ꯌꯦꯡꯕꯤꯌꯨ","ꯕ꯭ꯂꯣꯛ ꯇꯧ","ꯔꯤꯄꯣꯔꯠ ꯇꯧ","ꯄ꯭ꯔꯃꯥꯟ ꯊꯝꯃꯨ",
+"ꯌꯧꯐꯝ","ꯈꯣꯡꯆꯠ ꯍꯧ","ꯄꯥꯎꯐꯥꯎꯅꯐꯝ ꯍꯥꯞ","ꯊꯥꯗꯣꯛ"],
+mr:["तुमची सुरक्षा. तुमचा आवाज. तुमचे संरक्षण.","होम","रक्षक","डिजिटल","प्रवास","पुरावे",
+"शारीरिक सुरक्षा रक्षक","डिजिटल रक्षक","सुरक्षित प्रवास","पुरावा तिजोरी","विश्वासू वर्तुळ","एआय व्हॉइस सहाय्यक","भाषा",
+"संरक्षण सुरू आहे","संरक्षण बंद आहे","ऑनलाइन","ऑफलाइन",
+"संरक्षण सुरू करा","थांबवा","चुकीचा इशारा","मी सुरक्षित आहे",
+"इशारा! हे उपकरण संरक्षित आहे.","संकटाचा संकेत आढळला","चेक-इन चुकले","इंटरनेट नाही. इशारा जतन करून रांगेत ठेवला आहे.","हानिकारक संदेश वेगळा ठेवला",
+"सुरक्षित","संशयास्पद","अपमानास्पद","धमकीचा","फिशिंग",
+"तपासा","ब्लॉक करा","तक्रार करा","पुरावा जतन करा",
+"गंतव्य","प्रवास सुरू करा","संपर्क जोडा","निर्यात करा"],
+ne:["तपाईंको सुरक्षा। तपाईंको आवाज। तपाईंको संरक्षण।","गृह","प्रहरी","डिजिटल","यात्रा","प्रमाण",
+"शारीरिक सुरक्षा प्रहरी","डिजिटल प्रहरी","सुरक्षित यात्रा","प्रमाण भण्डार","विश्वासिलो घेरा","एआई आवाज सहायक","भाषा",
+"सुरक्षा सक्रिय छ","सुरक्षा निष्क्रिय छ","अनलाइन","अफलाइन",
+"सुरक्षा सक्रिय गर्नुहोस्","रोक्नुहोस्","झुटो अलार्म","म सुरक्षित छु",
+"चेतावनी! यो उपकरण सुरक्षित छ।","संकटको संकेत भेटियो","चेक-इन छुट्यो","इन्टरनेट छैन। सूचना सुरक्षित गरी लाइनमा राखियो।","हानिकारक सन्देश अलग राखियो",
+"सुरक्षित","शंकास्पद","अपमानजनक","धम्कीपूर्ण","फिसिङ",
+"जाँच्नुहोस्","ब्लक गर्नुहोस्","रिपोर्ट गर्नुहोस्","प्रमाण सुरक्षित गर्नुहोस्",
+"गन्तव्य","यात्रा सुरु गर्नुहोस्","सम्पर्क थप्नुहोस्","निर्यात गर्नुहोस्"],
+or:["ଆପଣଙ୍କ ସୁରକ୍ଷା। ଆପଣଙ୍କ ସ୍ୱର। ଆପଣଙ୍କ ପ୍ରତିରକ୍ଷା।","ହୋମ","ରକ୍ଷକ","ଡିଜିଟାଲ","ଯାତ୍ରା","ପ୍ରମାଣ",
+"ଶାରୀରିକ ସୁରକ୍ଷା ରକ୍ଷକ","ଡିଜିଟାଲ ରକ୍ଷକ","ସୁରକ୍ଷିତ ଯାତ୍ରା","ପ୍ରମାଣ ଭଣ୍ଡାର","ବିଶ୍ୱସ୍ତ ବଳୟ","ଏଆଇ ସ୍ୱର ସହାୟକ","ଭାଷା",
+"ସୁରକ୍ଷା ସକ୍ରିୟ","ସୁରକ୍ଷା ନିଷ୍କ୍ରିୟ","ଅନଲାଇନ","ଅଫଲାଇନ",
+"ସୁରକ୍ଷା ସକ୍ରିୟ କରନ୍ତୁ","ବନ୍ଦ କରନ୍ତୁ","ଭୁଲ ସତର୍କତା","ମୁଁ ସୁରକ୍ଷିତ",
+"ସାବଧାନ! ଏହି ଡିଭାଇସ ସୁରକ୍ଷିତ।","ବିପଦ ସଙ୍କେତ ଚିହ୍ନଟ ହେଲା","ଚେକ-ଇନ ବାଦ ପଡିଲା","ଇଣ୍ଟରନେଟ ନାହିଁ। ସତର୍କ ସୂଚନା ସଞ୍ଚୟ କରି ଧାଡିରେ ରଖାଗଲା।","କ୍ଷତିକାରକ ବାର୍ତ୍ତା ଅଲଗା ରଖାଗଲା",
+"ସୁରକ୍ଷିତ","ସନ୍ଦେହଜନକ","ଅପମାନଜନକ","ଧମକପୂର୍ଣ୍ଣ","ଫିସିଂ",
+"ଯାଞ୍ଚ କରନ୍ତୁ","ବ୍ଲକ କରନ୍ତୁ","ରିପୋର୍ଟ କରନ୍ତୁ","ପ୍ରମାଣ ସଂରକ୍ଷଣ କରନ୍ତୁ",
+"ଗନ୍ତବ୍ୟସ୍ଥଳ","ଯାତ୍ରା ଆରମ୍ଭ କରନ୍ତୁ","ଯୋଗାଯୋଗ ଯୋଡନ୍ତୁ","ରପ୍ତାନି କରନ୍ତୁ"],
+pa:["ਤੁਹਾਡੀ ਸੁਰੱਖਿਆ। ਤੁਹਾਡੀ ਆਵਾਜ਼। ਤੁਹਾਡਾ ਬਚਾਅ।","ਹੋਮ","ਰਾਖਾ","ਡਿਜੀਟਲ","ਸਫ਼ਰ","ਸਬੂਤ",
+"ਸਰੀਰਕ ਸੁਰੱਖਿਆ ਰਾਖਾ","ਡਿਜੀਟਲ ਰਾਖਾ","ਸੁਰੱਖਿਅਤ ਸਫ਼ਰ","ਸਬੂਤ ਤਿਜੋਰੀ","ਭਰੋਸੇਮੰਦ ਘੇਰਾ","ਏਆਈ ਆਵਾਜ਼ ਸਹਾਇਕ","ਭਾਸ਼ਾ",
+"ਸੁਰੱਖਿਆ ਚਾਲੂ ਹੈ","ਸੁਰੱਖਿਆ ਬੰਦ ਹੈ","ਆਨਲਾਈਨ","ਆਫ਼ਲਾਈਨ",
+"ਸੁਰੱਖਿਆ ਚਾਲੂ ਕਰੋ","ਰੋਕੋ","ਗਲਤ ਅਲਾਰਮ","ਮੈਂ ਸੁਰੱਖਿਅਤ ਹਾਂ",
+"ਚੇਤਾਵਨੀ! ਇਹ ਡਿਵਾਈਸ ਸੁਰੱਖਿਅਤ ਹੈ।","ਮੁਸੀਬਤ ਦਾ ਸੰਕੇਤ ਮਿਲਿਆ","ਚੈੱਕ-ਇਨ ਖੁੰਝ ਗਿਆ","ਇੰਟਰਨੈੱਟ ਨਹੀਂ ਹੈ। ਚੇਤਾਵਨੀ ਸੰਭਾਲ ਕੇ ਕਤਾਰ ਵਿੱਚ ਰੱਖੀ ਗਈ ਹੈ।","ਨੁਕਸਾਨਦੇਹ ਸੁਨੇਹਾ ਵੱਖ ਰੱਖਿਆ ਗਿਆ",
+"ਸੁਰੱਖਿਅਤ","ਸ਼ੱਕੀ","ਅਪਮਾਨਜਨਕ","ਧਮਕੀ ਭਰਿਆ","ਫਿਸ਼ਿੰਗ",
+"ਜਾਂਚੋ","ਬਲੌਕ ਕਰੋ","ਰਿਪੋਰਟ ਕਰੋ","ਸਬੂਤ ਸੰਭਾਲੋ",
+"ਮੰਜ਼ਿਲ","ਸਫ਼ਰ ਸ਼ੁਰੂ ਕਰੋ","ਸੰਪਰਕ ਜੋੜੋ","ਨਿਰਯਾਤ ਕਰੋ"],
+sa:["भवत्याः सुरक्षा। भवत्याः स्वरः। भवत्याः रक्षणम्।","गृहम्","रक्षकः","अङ्कीय","यात्रा","प्रमाणम्",
+"शारीरिकसुरक्षारक्षकः","अङ्कीयरक्षकः","सुरक्षितयात्रा","प्रमाणकोषः","विश्वस्तमण्डलम्","एआई-वाक्सहायकः","भाषा",
+"रक्षणं सक्रियम्","रक्षणं निष्क्रियम्","सजालस्थम्","असजालस्थम्",
+"रक्षणं सक्रियं करोतु","स्थगयतु","मिथ्यासङ्केतः","अहं सुरक्षिता अस्मि",
+"सावधानम्! इदम् उपकरणं रक्षितम् अस्ति।","सङ्कटसङ्केतः लब्धः","आगमनसूचना न प्राप्ता","अन्तर्जालं नास्ति। सूचना रक्षित्वा पङ्क्तौ स्थापिता।","हानिकरः सन्देशः पृथक् स्थापितः",
+"सुरक्षितम्","शङ्कास्पदम्","अपमानकरम्","भयप्रदम्","जालवञ्चना",
+"परीक्षताम्","अवरुणद्धु","निवेदयतु","प्रमाणं रक्षतु",
+"गन्तव्यम्","यात्राम् आरभताम्","सम्पर्कं योजयतु","निर्यातयतु"],
+sat:["ᱟᱢᱟᱜ ᱨᱩᱠᱷᱤᱭᱟᱹ᱾ ᱟᱢᱟᱜ ᱟᱲᱟᱝ᱾ ᱟᱢᱟᱜ ᱵᱟᱧᱪᱟᱣ᱾","ᱚᱲᱟᱜ","ᱜᱟᱱᱚᱠ","ᱰᱤᱡᱤᱴᱟᱞ","ᱫᱟᱬᱟ","ᱯᱨᱚᱢᱟᱬ",
+"ᱦᱚᱲᱢᱚ ᱨᱩᱠᱷᱤᱭᱟᱹ ᱜᱟᱱᱚᱠ","ᱰᱤᱡᱤᱴᱟᱞ ᱜᱟᱱᱚᱠ","ᱨᱩᱠᱷᱤᱭᱟᱹ ᱫᱟᱬᱟ","ᱯᱨᱚᱢᱟᱬ ᱫᱚᱦᱚ ᱴᱷᱟᱶ","ᱯᱟᱹᱛᱭᱟᱹᱣ ᱜᱟᱶᱛᱟ","ᱮ ᱟᱭ ᱟᱲᱟᱝ ᱜᱚᱲᱚ","ᱯᱟᱹᱨᱥᱤ",
+"ᱨᱩᱠᱷᱤᱭᱟᱹ ᱪᱟᱹᱞᱩ ᱢᱮᱱᱟᱜᱼᱟ","ᱨᱩᱠᱷᱤᱭᱟᱹ ᱵᱚᱸᱫᱚ ᱢᱮᱱᱟᱜᱼᱟ","ᱚᱱᱞᱟᱭᱤᱱ","ᱚᱯᱷᱞᱟᱭᱤᱱ",
+"ᱨᱩᱠᱷᱤᱭᱟᱹ ᱪᱟᱹᱞᱩᱭ ᱢᱮ","ᱛᱤᱸᱜᱩ ᱢᱮ","ᱵᱷᱩᱞ ᱦᱚᱥᱤᱭᱟᱹᱨ","ᱤᱧ ᱨᱩᱠᱷᱤᱭᱟᱹ ᱢᱮᱱᱟᱹᱧᱟ",
+"ᱦᱚᱥᱤᱭᱟᱹᱨ! ᱱᱚᱣᱟ ᱥᱟᱫᱷᱚᱱ ᱨᱩᱠᱷᱤᱭᱟᱹ ᱢᱮᱱᱟᱜᱼᱟ᱾","ᱵᱤᱯᱚᱫ ᱪᱤᱱᱦᱟᱹ ᱧᱟᱢ ᱮᱱᱟ","ᱪᱮᱠ-ᱤᱱ ᱵᱟᱝ ᱦᱩᱭ ᱞᱮᱱᱟ","ᱤᱱᱴᱚᱨᱱᱮᱴ ᱵᱟᱹᱱᱩᱜᱼᱟ᱾ ᱠᱷᱚᱵᱚᱨ ᱫᱚᱦᱚ ᱠᱟᱛᱮ ᱞᱟᱭᱤᱱ ᱨᱮ ᱢᱮᱱᱟᱜᱼᱟ᱾","ᱵᱟᱹᱲᱤᱡ ᱠᱷᱚᱵᱚᱨ ᱵᱮᱜᱟᱨ ᱫᱚᱦᱚ ᱮᱱᱟ",
+"ᱨᱩᱠᱷᱤᱭᱟᱹ","ᱥᱚᱱᱫᱮᱦ","ᱮᱜᱮᱨ","ᱵᱚᱛᱚᱨ","ᱯᱷᱤᱥᱤᱝ",
+"ᱧᱮᱞ ᱢᱮ","ᱮᱥᱮᱫ ᱢᱮ","ᱨᱤᱯᱚᱨᱴ ᱢᱮ","ᱯᱨᱚᱢᱟᱬ ᱫᱚᱦᱚᱭ ᱢᱮ",
+"ᱥᱮᱱᱚᱜ ᱴᱷᱟᱶ","ᱫᱟᱬᱟ ᱮᱦᱚᱵ ᱢᱮ","ᱥᱟᱹᱜᱟᱹᱭ ᱥᱮᱞᱮᱫ ᱢᱮ","ᱚᱰᱚᱠ ᱢᱮ"],
+sd:["توهان جي حفاظت. توهان جو آواز. توهان جو بچاءُ.","گهر","محافظ","ڊجيٽل","سفر","ثبوت",
+"جسماني حفاظت محافظ","ڊجيٽل محافظ","محفوظ سفر","ثبوت خزانو","ڀروسي وارو حلقو","اي آءِ آواز مددگار","ٻولي",
+"حفاظت چالو آهي","حفاظت بند آهي","آن لائين","آف لائين",
+"حفاظت چالو ڪريو","روڪيو","غلط الارم","مان محفوظ آهيان",
+"خبردار! هي ڊوائيس محفوظ آهي.","خطري جو اشارو مليو","چيڪ اِن رهجي ويو","انٽرنيٽ ناهي. اطلاع محفوظ ڪري قطار ۾ رکيو ويو.","نقصانڪار پيغام الڳ رکيو ويو",
+"محفوظ","مشڪوڪ","گاريون","ڌمڪي","فشنگ",
+"جاچيو","بلاڪ ڪريو","رپورٽ ڪريو","ثبوت سانڍيو",
+"منزل","سفر شروع ڪريو","رابطو شامل ڪريو","برآمد ڪريو"],
+ta:["உங்கள் பாதுகாப்பு. உங்கள் குரல். உங்கள் காவல்.","முகப்பு","காவல்","டிஜிட்டல்","பயணம்","ஆதாரம்",
+"உடல் பாதுகாப்புக் காவலர்","டிஜிட்டல் காவலர்","பாதுகாப்பான பயணம்","ஆதாரப் பெட்டகம்","நம்பிக்கை வட்டம்","ஏஐ குரல் உதவியாளர்","மொழி",
+"பாதுகாப்பு இயக்கத்தில் உள்ளது","பாதுகாப்பு முடக்கத்தில் உள்ளது","ஆன்லைன்","ஆஃப்லைன்",
+"பாதுகாப்பை இயக்கு","நிறுத்து","தவறான எச்சரிக்கை","நான் பாதுகாப்பாக இருக்கிறேன்",
+"எச்சரிக்கை! இந்தச் சாதனம் பாதுகாக்கப்பட்டுள்ளது.","ஆபத்து அறிகுறி கண்டறியப்பட்டது","செக்-இன் தவறியது","இணையம் இல்லை. எச்சரிக்கை சேமிக்கப்பட்டு வரிசையில் உள்ளது.","தீங்கான செய்தி தனிமைப்படுத்தப்பட்டது",
+"பாதுகாப்பானது","சந்தேகத்திற்குரியது","அவமதிப்பு","அச்சுறுத்தல்","ஃபிஷிங்",
+"ஆய்வு செய்","தடு","புகாரளி","ஆதாரத்தைச் சேமி",
+"சேருமிடம்","பயணத்தைத் தொடங்கு","தொடர்பைச் சேர்","ஏற்றுமதி செய்"],
+te:["మీ భద్రత. మీ స్వరం. మీ రక్షణ.","హోమ్","కాపలా","డిజిటల్","ప్రయాణం","ఆధారాలు",
+"భౌతిక భద్రతా రక్షకుడు","డిజిటల్ రక్షకుడు","సురక్షిత ప్రయాణం","ఆధారాల భాండాగారం","విశ్వసనీయ వలయం","ఏఐ వాయిస్ సహాయకుడు","భాష",
+"రక్షణ ఆన్‌లో ఉంది","రక్షణ ఆఫ్‌లో ఉంది","ఆన్‌లైన్","ఆఫ్‌లైన్",
+"రక్షణను ఆన్ చేయండి","ఆపండి","తప్పుడు అలారం","నేను సురక్షితంగా ఉన్నాను",
+"హెచ్చరిక! ఈ పరికరం రక్షించబడింది.","ఆపద సంకేతం గుర్తించబడింది","చెక్-ఇన్ తప్పింది","ఇంటర్నెట్ లేదు. హెచ్చరిక భద్రపరచి వరుసలో ఉంచబడింది.","హానికర సందేశం వేరుగా ఉంచబడింది",
+"సురక్షితం","అనుమానాస్పదం","దూషణ","బెదిరింపు","ఫిషింగ్",
+"సమీక్షించండి","బ్లాక్ చేయండి","ఫిర్యాదు చేయండి","ఆధారాన్ని భద్రపరచండి",
+"గమ్యస్థానం","ప్రయాణం ప్రారంభించండి","పరిచయం జోడించండి","ఎగుమతి చేయండి"],
+ur:["آپ کی حفاظت۔ آپ کی آواز۔ آپ کا تحفظ۔","ہوم","محافظ","ڈیجیٹل","سفر","ثبوت",
+"جسمانی تحفظ محافظ","ڈیجیٹل محافظ","محفوظ سفر","ثبوت تجوری","قابلِ اعتماد حلقہ","اے آئی صوتی معاون","زبان",
+"تحفظ فعال ہے","تحفظ غیر فعال ہے","آن لائن","آف لائن",
+"تحفظ فعال کریں","روکیں","غلط الارم","میں محفوظ ہوں",
+"خبردار! یہ آلہ محفوظ ہے۔","خطرے کا اشارہ ملا","چیک اِن چھوٹ گیا","انٹرنیٹ نہیں ہے۔ الرٹ محفوظ کر کے قطار میں رکھا گیا ہے۔","نقصان دہ پیغام الگ رکھا گیا",
+"محفوظ","مشکوک","توہین آمیز","دھمکی آمیز","فشنگ",
+"جائزہ لیں","بلاک کریں","رپورٹ کریں","ثبوت محفوظ کریں",
+"منزل","سفر شروع کریں","رابطہ شامل کریں","برآمد کریں"]
+};
+
+// Real, on-device building blocks: SHA-256, keyword classifier, phrase match, synthesised bark audio.
+
+function sha256(str){
+  const K=[],H=[];let n=2,c=0;
+  const frac=x=>((x-Math.floor(x))*4294967296)|0;
+  while(c<64){let p=true;for(let d=2;d*d<=n;d++)if(n%d===0){p=false;break}
+    if(p){if(c<8)H[c]=frac(Math.sqrt(n));K[c]=frac(Math.cbrt(n));c++}n++}
+  const b=Array.from(new TextEncoder().encode(str)),len=b.length*8;
+  b.push(128);while(b.length%64!==56)b.push(0);
+  for(let i=7;i>=0;i--)b.push(Math.floor(len/Math.pow(2,8*i))&255);
+  const r=(x,k)=>(x>>>k)|(x<<(32-k));
+  for(let o=0;o<b.length;o+=64){
+    const w=new Array(64);
+    for(let i=0;i<16;i++)w[i]=(b[o+4*i]<<24)|(b[o+4*i+1]<<16)|(b[o+4*i+2]<<8)|b[o+4*i+3];
+    for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];
+      w[i]=(w[i-16]+(r(x,7)^r(x,18)^(x>>>3))+w[i-7]+(r(y,17)^r(y,19)^(y>>>10)))|0}
+    let[a,bb,cc,d,e,f,g,h]=H;
+    for(let i=0;i<64;i++){
+      const t1=(h+(r(e,6)^r(e,11)^r(e,25))+((e&f)^(~e&g))+K[i]+w[i])|0;
+      const t2=((r(a,2)^r(a,13)^r(a,22))+((a&bb)^(a&cc)^(bb&cc)))|0;
+      h=g;g=f;f=e;e=(d+t1)|0;d=cc;cc=bb;bb=a;a=(t1+t2)|0}
+    [a,bb,cc,d,e,f,g,h].forEach((v,i)=>H[i]=(H[i]+v)|0);
+  }
+  return H.map(v=>(v>>>0).toString(16).padStart(8,"0")).join("");
+}
+
+// Rule order sets priority. A real product would need a trained, tested model; these are plain patterns.
+const RULES=[
+  ["threatening",[
+    [/\b(kill|murder|acid|stab|beat you|hurt you|attack you)\b/i,"words of physical harm"],
+    [/\b(i know where you (live|study|work|are)|watching you|you will regret|or else)\b/i,"intimidation phrase"],
+    [/(jaan se|maar (dunga|daalunga)|dekh lunga|जान से|मार दूंगा|मार डालूंगा)/i,"Hindi threat phrase"],
+    [/\b(leak|post|share) (your )?(photos?|pictures?|videos?)\b/i,"threat to expose images"]]],
+  ["phishing",[
+    [/(?=.*(https?:\/\/|www\.|bit\.ly|tinyurl|\.xyz|\.top|-verify|\.example))(?=.*\b(otp|kyc|verify|password|bank|account|blocked|suspended|prize|lottery|won|claim|refund)\b)/i,"link combined with account or prize bait"],
+    [/\b(share|send|tell)\b.{0,25}\b(otp|pin|cvv|password)\b/i,"asks for a secret code"]]],
+  ["abusive",[
+    [/\b(stupid|idiot|ugly|worthless|loser|shut up|nobody likes you|pathetic)\b/i,"insulting language"],
+    [/(bewakoof|pagal|बेवकूफ|पागल)/i,"Hindi insult"]]],
+  ["suspicious",[
+    [/\b(keep (this|it) (a )?secret|don'?t tell (anyone|your)|delete this (chat|message))\b/i,"asks for secrecy"],
+    [/\b(send money|pay (a )?(fee|deposit)|registration fee|urgent(ly)?|act now|easy money|work from home)\b/i,"pressure or money request"],
+    [/\b(send (me )?(your )?(photo|pic|location|address))\b/i,"asks for photo or location"],
+    [/(https?:\/\/|bit\.ly|tinyurl)/i,"contains a link"]]]
+];
+function classify(text){
+  const hits=[];
+  for(const[cat,rules]of RULES)for(const[re,why]of rules)if(re.test(text))hits.push({cat,why});
+  return{cat:hits.length?hits[0].cat:"safe",why:hits.map(h=>h.why)};
+}
+
+const norm=s=>s.toLowerCase().normalize("NFC").replace(/[^\p{L}\p{M}\p{N}]+/gu," ").trim();
+function matchPhrase(text,phrases){
+  const t=" "+norm(text)+" ";
+  return phrases.find(p=>norm(p)&&t.includes(" "+norm(p)+" "))||null;
+}
+
+// Bark synthesis: pitched, rough source shaped by three moving mouth resonances, plus breath noise.
+function synthBark(sr,{dur=.23,base=330,peak=540,seed=1,gain=1}={}){
+  let s=seed*2654435761>>>0;
+  const rnd=()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296*2-1};
+  const n=Math.floor(sr*dur),out=new Float32Array(n);
+  const forms=[{a:520,b:900,q:4.5,g:1},{a:1150,b:1550,q:6,g:.8},{a:2500,b:2750,q:7,g:.35}].map(f=>({...f,x1:0,x2:0,y1:0,y2:0}));
+  let ph=0,jit=0,lp=0,smooth=0;
+  const k=1-Math.exp(-2*Math.PI*4200/sr);          // soften hiss
+  for(let i=0;i<n;i++){
+    const u=i/n;
+    const f0=(u<.22?base+(peak-base)*(u/.22):peak-(peak-base*.72)*Math.pow((u-.22)/.78,1.2));
+    jit=jit*.992+rnd()*.012;
+    ph+=f0*(1+jit*.55)/sr;
+    const p=ph%1;
+    let src=(p<.62?Math.sin(Math.PI*p/.62):-.35*Math.sin(Math.PI*(p-.62)/.38))*1.4+(1-2*p)*.65;
+    src*=1+.42*Math.sin(Math.PI*ph);                       // subharmonic roughness
+    const breath=rnd();
+    const x=src*(.78-.2*u)+breath*(u<.08?.45:.09+.16*u);
+    const open=Math.sin(Math.PI*Math.min(1,u*1.25));       // jaw opens then closes
+    let y=0;
+    for(const f of forms){
+      const fc=f.a+(f.b-f.a)*open,w=2*Math.PI*fc/sr,al=Math.sin(w)/(2*f.q),a0=1+al;
+      const v=(al*x-al*f.x2+2*Math.cos(w)*f.y1-(1-al)*f.y2)/a0;
+      f.x2=f.x1;f.x1=x;f.y2=f.y1;f.y1=v;y+=v*f.g;
+    }
+    lp+=(x-lp)*.07;
+    const env=Math.min(1,i/(sr*.011))*(u<.45?1:Math.pow(1-(u-.45)/.55,1.8));
+    smooth+=(Math.tanh((y*3.1+lp*.3)*env*1.5)*env**.15-smooth)*k;
+    out[i]=smooth*.95*gain;
+  }
+  return out;
+}
+// One burst: three barks with a short room echo.
+function synthBurst(sr){
+  const out=new Float32Array(Math.floor(sr*1.5));
+  [[0,{seed:3,base:310,peak:520,dur:.22}],[.31,{seed:11,base:340,peak:590,dur:.19}],[.82,{seed:7,base:270,peak:470,dur:.3}]]
+  .forEach(([at,o])=>{const w=synthBark(sr,o),k=Math.floor(at*sr);for(let i=0;i<w.length&&k+i<out.length;i++)out[k+i]+=w[i]});
+  const d1=Math.floor(sr*.047),d2=Math.floor(sr*.083);
+  for(let i=out.length-1;i>=0;i--)out[i]=Math.max(-1,Math.min(1,out[i]+(i>=d1?out[i-d1]*.17:0)+(i>=d2?out[i-d2]*.09:0)));
+  return out;
+}
+if(typeof module!=="undefined")module.exports={sha256,classify,matchPhrase,synthBurst};
+
+// SHIELD prototype application
+const STORE="shield.v1";
+const HOSTED=!!(window.claude&&typeof window.claude.use==="function"); // hosted preview blocks mic and location
+let downloads=null,dictation=null;
+if(HOSTED){
+  window.claude.use("downloads").then(d=>{downloads=d;render()}).catch(()=>{});
+  window.claude.use("dictation").then(d=>{dictation=d;render()}).catch(()=>{});
+}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const when=ts=>new Date(ts).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",second:"2-digit"});
+
+const ICONS={
+ home:'<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>',
+ guard:'<path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/><path d="M8 12h1.500l1.500-3 2 6 1.500-3H16"/>',
+ digital:'<path d="M4 5h16v11H9l-5 4z"/><path d="M9 10.500l2 2 4-4"/>',
+ journey:'<circle cx="6" cy="18" r="2.500"/><circle cx="18" cy="6" r="2.500"/><path d="M8.500 18H16a3 3 0 000-6H8a3 3 0 010-6h7.500"/>',
+ vault:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3.500"/><path d="M12 8.500v2M18 9v6"/>',
+ circle:'<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.5-4 3-6 6.500-6s6 2 6.500 6M16 5a3.500 3.500 0 010 6.500M18 14.500c2 .8 3.200 2.600 3.500 5.500"/>',
+ mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>',
+ globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18"/>',
+ offline:'<path d="M3 3l18 18M8.500 16a5 5 0 017 0M5 12.500a10 10 0 015-2.700M19 12.500a10 10 0 00-3-2M2 9a15 15 0 014-2.600M22 9A15 15 0 0010 5M12 20h.01"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500h.01"/>'
+};
+const icon=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+const MARK='<svg viewBox="0 0 60 68" aria-hidden="true"><path d="M30 2l26 9v21c0 18-11 29-26 34C15 61 4 50 4 32V11z" fill="#8b5cf6"/><path d="M30 10l18 6.500V32c0 12.500-7 21-18 25.500z" fill="#5b32b8"/><circle cx="30" cy="31" r="7" fill="#fff"/><path d="M17 27a15 15 0 000 10M43 27a15 15 0 010 10" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="30" cy="31" r="3" fill="#ff3b55"/></svg>';
+
+/* ---------- state ---------- */
+function seed(){
+  const now=Date.now(),H=3600e3;
+  const s={v:1,protection:true,offline:false,lang:"en",silent:false,flash:null,speakReplies:true,
+    contacts:[
+      {id:"c1",name:"Asha (sample)",rel:"Mother",phone:"+91 00000 00001",on:true},
+      {id:"c2",name:"Ravi (sample)",rel:"Brother",phone:"+91 00000 00002",on:true},
+      {id:"c3",name:"Meera (sample)",rel:"Class teacher",phone:"+91 00000 00003",on:false}],
+    phrases:["help me","leave me alone","bachao","बचाओ","mujhe chhodo"],
+    detections:[
+      {id:"d1",ts:now-26*H,kind:"Shouting (simulated)",risk:64,result:"User confirmed safe"},
+      {id:"d2",ts:now-50*H,kind:"Conversation (simulated)",risk:12,result:"No action"}],
+    messages:[],incidents:[],notes:[],blocked:[],journey:null,chat:[]};
+  [["Amma","Dinner is ready. Come home by 8.",5],
+   ["VK-ALERT","Your bank account is blocked. Verify KYC now: http://bank-kyc.example/verify",4],
+   ["Unknown +91 00000 00091","I know where you study. You will regret ignoring me.",3],
+   ["user_4821","You are so stupid and ugly. Nobody likes you.",2],
+   ["HR Desk","Easy money, work from home. Pay a registration fee today.",1]]
+  .forEach(([from,text,h],i)=>s.messages.push(makeMsg(from,text,now-h*H,"m"+i)));
+  [["Sample record","Check-in missed on a demo journey to Central Library; user later confirmed safe.","Central Library gate (demo location)",now-72*H],
+   ["Sample record","Threatening message preserved from the demo inbox.","Not recorded",now-30*H],
+   ["Sample record","Manual protection activation, closed by user.","Bus stand, Sector 4 (demo location)",now-6*H]]
+  .forEach(([type,desc,place,ts])=>appendIncident(s,{type,desc,place,locSource:place==="Not recorded"?"none":"demo",ts}));
+  return s;
+}
+function makeMsg(from,text,ts,id){const r=classify(text);return{id:id||uid(),from,text,ts,cat:r.cat,why:r.why,box:r.cat==="safe"?"inbox":"quarantine",open:false,reported:false,preserved:false}}
+function hashOf(r){return sha256(JSON.stringify([r.id,r.ts,r.type,r.desc,r.place,r.locSource,r.prev]))}
+function appendIncident(s,o){
+  const prev=s.incidents.length?s.incidents[s.incidents.length-1].hash:"0".repeat(64);
+  const r={id:"INC-"+String(s.incidents.length+1).padStart(4,"0"),ts:o.ts||Date.now(),type:o.type,desc:o.desc,place:o.place||"Not recorded",locSource:o.locSource||"none",offline:!!o.offline,prev};
+  r.hash=hashOf(r);s.incidents.push(r);return r;
+}
+function chainStatus(){
+  let prev="0".repeat(64);
+  return S.incidents.map(r=>{const ok=hashOf(r)===r.hash,link=r.prev===prev;prev=r.hash;return ok&&link?"intact":ok?"broken":"altered"});
+}
+let S;
+try{const raw=localStorage.getItem(STORE);if(raw){const p=JSON.parse(raw);if(p&&p.v===1&&Array.isArray(p.incidents))S=p}}catch(e){}
+if(!S)S=seed();
+let storageOK=true;
+function save(){try{localStorage.setItem(STORE,JSON.stringify(S))}catch(e){storageOK=false}}
+save();
+
+const ui={view:"home",tab:"quarantine",risk:6,riskNote:"Idle. Pick a scenario below.",test:"",testResult:null,phraseText:"",editing:null,deleting:null,dest:"",interval:30,pick:null,exporting:null,guide:null,location:null,tamper:null,confirmReset:false,wave:0,said:"",mic:null,threshold:55,listening:false};
+
+const isOffline=()=>S.offline||navigator.onLine===false;
+const langInfo=c=>LANGS.find(l=>l[0]===c)||LANGS[0];
+const t=(k,c)=>{const i=KEYS.indexOf(k);return(T[c||S.lang]||T.en)[i]||T.en[i]};
+const flashing=()=>S.flash===null?!matchMedia("(prefers-reduced-motion: reduce)").matches:S.flash;
+
+/* ---------- sound and speech ---------- */
+let actx=null,burstBuf=null,customBuf=null,barkSrc=null;
+function audio(){
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
+  if(!actx){actx=new C();
+    // some phones only allow later speech if the first utterance starts from a tap
+    if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}}
+  if(actx.state==="suspended")actx.resume();return actx;
+}
+function playBark(){
+  const a=audio();if(!a)return 0;
+  if(!burstBuf){const d=synthBurst(a.sampleRate);burstBuf=a.createBuffer(1,d.length,a.sampleRate);burstBuf.getChannelData(0).set(d)}
+  stopBark();
+  barkSrc=a.createBufferSource();barkSrc.buffer=customBuf||burstBuf;barkSrc.connect(a.destination);barkSrc.start();
+  return Math.min(barkSrc.buffer.duration,5);
+}
+function stopBark(){if(barkSrc){try{barkSrc.stop()}catch(e){}barkSrc=null}}
+const synth=window.speechSynthesis||null;
+let voices=[];
+function loadVoices(){voices=synth?synth.getVoices():[];if(ui.view==="language")render()}
+if(synth){loadVoices();synth.addEventListener&&synth.addEventListener("voiceschanged",loadVoices)}
+function voiceFor(code){
+  const want=code.toLowerCase();
+  let list=voices.filter(v=>v.lang.toLowerCase().replace("_","-").split("-")[0]===want);
+  if(isOffline())list=list.filter(v=>v.localService);
+  return list.find(v=>/-IN$/i.test(v.lang.replace("_","-")))||list[0]||null;
+}
+function speak(text,code){
+  return new Promise(done=>{
+    if(!synth)return done(false);
+    const v=voiceFor(code);
+    if(!v&&(code!=="en"||(isOffline()&&voices.length)))return done(false);
+    const u=new SpeechSynthesisUtterance(text);
+    if(v){u.voice=v;u.lang=v.lang}else u.lang="en-IN";
+    let over=false;const end=ok=>{if(!over){over=true;done(ok)}};
+    u.onend=()=>end(true);u.onerror=()=>end(false);setTimeout(()=>end(false),6000);
+    synth.speak(u);
+  });
+}
+
+/* ---------- notifications (always simulated) ---------- */
+function notify(text,contactIds){
+  const list=S.contacts.filter(c=>contactIds?contactIds.includes(c.id):c.on);
+  list.forEach(c=>S.notes.unshift({id:uid(),to:c.name,text,ts:Date.now(),status:isOffline()?"queued":"sending"}));
+  S.notes=S.notes.slice(0,40);save();
+  if(!isOffline())setTimeout(deliver,1100);
+  return list.length;
+}
+function deliver(){
+  if(isOffline())return;let n=0;
+  S.notes.forEach(x=>{if(x.status!=="delivered"){x.status="delivered";x.sentAt=Date.now();n++}});
+  if(n){save();render()}
+}
+function setOffline(v){
+  S.offline=v;save();
+  if(!isOffline()){const q=S.notes.filter(n=>n.status==="queued").length;if(q){toast(`Back online. Delivering ${q} queued alert(s) (simulated).`);setTimeout(deliver,900)}}
+  else toast(t("queued"));
+  render();
+}
+function toast(m){const el=$("toast");el.textContent=m;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,3200)}
+
+/* ---------- detection and activation ---------- */
+let pending=null,alarm=null;
+const SCEN={
+  scream:{kind:"Scream (simulated)",risk:93,note:"Scripted result: sudden high pitch, very loud, sustained."},
+  shout:{kind:"Shouting (simulated)",risk:64,note:"Scripted result: raised voice. Asks you before doing anything."},
+  talk:{kind:"Conversation (simulated)",risk:12,note:"Scripted result: normal speech. No action."},
+  phrase:{kind:"Distress phrase (simulated audio)",risk:88,note:"Scripted result: configured phrase heard."}
+};
+function logDetection(kind,risk,result){const d={id:uid(),ts:Date.now(),kind,risk,result};S.detections.unshift(d);S.detections=S.detections.slice(0,30);save();return d}
+function detect(kind,risk,note){
+  if(pending||alarm)return;
+  ui.risk=risk;ui.riskNote=note;ui.wave=performance.now()+2200;ui.waveAmp=risk/100;
+  if(risk<40){logDetection(kind,risk,"No action");return render()}
+  if(!S.protection){logDetection(kind,risk,"Logged only: protection inactive");toast("Protection is inactive, so nothing was activated.");return render()}
+  const rec=logDetection(kind,risk,"Waiting for you");
+  startCountdown(risk>=70?5:10,kind,rec,risk>=70);
+  render();
+}
+function startCountdown(sec,why,rec,auto){
+  audio(); // unlock sound while we still have the tap
+  pending={left:sec,why,rec,auto};drawOverlay();
+  pending.timer=setInterval(()=>{
+    pending.left--;
+    if(pending.left<=0){const p=pending;clearPending();
+      if(p.auto)activate(p.why,p.rec);else{if(p.rec)p.rec.result="No reply: left for follow-up";save();drawOverlay();render();toast("No reply. Logged, protection not activated.")}}
+    else{const el=$("cd");if(el)el.textContent=pending.left}
+  },1000);
+}
+function clearPending(){if(pending){clearInterval(pending.timer);pending=null}drawOverlay()}
+function cancelPending(label){const p=pending;clearPending();if(p&&p.rec){p.rec.result=label;save()}ui.risk=6;ui.riskNote="Cancelled. Back to idle.";render()}
+function place(){return ui.location?{place:`${ui.location.lat}, ${ui.location.lng} (±${ui.location.acc} m)`,locSource:"device"}:S.journey&&S.journey.state!=="arrived"?{place:`En route to ${S.journey.dest} (simulated position)`,locSource:"demo"}:{place:"Demo location: Sector 4, sample city",locSource:"demo"}}
+function activate(why,rec){
+  clearPending();if(alarm)return;
+  audio();
+  if(rec)rec.result="Protection activated";else logDetection(why,100,"Protection activated");
+  const inc=appendIncident(S,{type:"Protection activated",desc:`Trigger: ${why}. Demo mode.${S.silent?" Silent alert.":""}`,offline:isOffline(),...place()});
+  const n=notify(`SOS demo alert (${inc.id}): protection activated.`);
+  alarm={inc,n,silent:S.silent,run:uid()};save();drawOverlay();render();
+  if(!alarm.silent){alarmLoop(alarm.run);alarm.vib=setInterval(vibrate,1400);vibrate()}
+}
+function vibrate(){try{navigator.vibrate&&navigator.vibrate([400,120,400,120,200])}catch(e){}}
+async function alarmLoop(run){
+  const live=()=>alarm&&alarm.run===run;
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  while(live()){
+    const d=playBark();await wait(d*1000+100);if(!live())break;
+    const said=await speak(T.en[KEYS.indexOf("warning")],"en");
+    if(live()&&S.lang!=="en")await speak(t("warning"),S.lang);
+    if(!live())break;await wait(said?250:900);
+  }
+}
+function endAlarm(falseAlarm){
+  if(!alarm)return;const a=alarm;alarm=null;
+  clearInterval(a.vib);stopBark();synth&&synth.cancel();try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}
+  appendIncident(S,{type:falseAlarm?"False alarm":"Protection stopped",desc:`${a.inc.id} ${falseAlarm?"marked as a false alarm by user. Original record kept.":"stopped by user."}`,offline:isOffline(),...place()});
+  if(falseAlarm){notify(`False alarm: please disregard ${a.inc.id}.`);if(S.detections[0])S.detections[0].result="Marked false alarm"}
+  ui.risk=6;ui.riskNote="Idle. Pick a scenario below.";save();drawOverlay();render();
+  toast(falseAlarm?"Marked as false alarm. Contacts told (simulated).":"Protection stopped. Saved to Evidence Vault.");
+}
+function drawOverlay(){
+  const o=$("overlay");
+  if(alarm){
+    o.hidden=false;o.className="overlay alarm"+(flashing()?(S.flash===true?" motion":""):" calm");
+    o.innerHTML=`<div class="sp"></div><div class="shake"><span class="tagk dim" style="border:1px solid #fff">Demo mode</span>
+    <svg viewBox="0 0 24 24" class="i" style="width:84px;height:84px"><path d="M12 3L2 21h20zM12 10v5M12 18h.01"/></svg>
+    <h2 dir="ltr">${T.en[KEYS.indexOf("warning")]}</h2>${S.lang!=="en"?`<p class="local" dir="auto">${t("warning")}</p>`:""}</div>
+    <p dir="ltr">${alarm.silent?"Silent alert: no bark or voice.":customBuf?"Playing your uploaded bark and spoken warning.":"Playing synthesised dog barking and spoken warning."}<br>${alarm.n} simulated alert(s) ${isOffline()?"queued offline":"to Trusted Circle"}. No one is contacted. Saved as ${alarm.inc.id}.</p>
+    <p class="small" dir="ltr">In a real emergency, call <b>112</b> from your phone.</p><div class="sp"></div>
+    <button class="btn big white" data-act="stop">${t("stop")}</button><button class="btn big dim" data-act="false">${t("falseAlarm")}</button>
+    <button class="btn sm dim" data-act="flash">${flashing()?"Turn flashing and shaking off":"Turn flashing and shaking on"}</button>`;
+  }else if(pending){
+    o.hidden=false;o.className="overlay countdown";
+    o.innerHTML=`<span class="tagk sim" style="align-self:center">Simulated detection</span><h2 dir="auto">${t("distress")}</h2><p class="muted">${esc(pending.why)}</p>
+    <div class="count" style="font-size:96px;color:var(--red)" id="cd">${pending.left}</div>
+    <p dir="ltr">${pending.auto?"Protection activates when the count reaches zero.":"Are you safe? Nothing activates unless you choose it."}</p>
+    <button class="btn big" style="background:#fff;color:#12183c" data-act="cancel">${t("imSafe")}</button>
+    <button class="btn big danger" data-act="now">${t("activate")}</button>
+    <button class="btn ghost" data-act="cancelFalse">${t("falseAlarm")}</button>`;
+  }else if(ui.exporting){
+    o.hidden=false;o.className="overlay sheet";const x=ui.exporting;
+    o.innerHTML=`<div class="row"><h2 class="grow" dir="auto">${t("export")}</h2><span class="tagk sim">Simulated</span></div>
+    <ul class="list">${["Recheck every record hash","Build export manifest","Encrypt package (simulated)","Hand to recipient (simulated)"].map((s,i)=>`<li><span class="chip ${i<x.step?"c-ok":"c-mid"}">${i<x.step?"Done":"Waiting"}</span><span class="grow">${s}</span></li>`).join("")}</ul>
+    ${x.step>=4?`<p class="small ${x.ok?"muted":""}">${x.ok?"All hashes matched.":"Warning: at least one record failed its integrity check. The manifest says so."} The manifest below is plain, unencrypted JSON and nothing was sent anywhere.</p><pre dir="ltr">${esc(x.json)}</pre>
+    <div class="grid2"><button class="btn" data-act="copyExport">Copy manifest</button><button class="btn primary" data-act="saveExport" ${HOSTED&&!downloads?"disabled":""}>Save file</button></div>`:""}
+    <button class="btn ghost" data-act="closeExport">Close</button>`;
+  }else{o.hidden=true;o.innerHTML=""}
+}
+
+/* ---------- journey ---------- */
+const GRACE=10;
+function startJourney(){
+  const dest=ui.dest.trim();
+  if(!dest)return toast("Enter a destination first.");
+  if(!ui.pick.length)return toast("Select at least one trusted contact.");
+  const now=Date.now();
+  S.journey={dest,contacts:[...ui.pick],interval:ui.interval,start:now,duration:Math.max(120,ui.interval*4),next:now+ui.interval*1000,state:"ontrack",missed:0};
+  notify(`Journey demo started to ${dest}.`,S.journey.contacts);save();render();
+}
+function checkIn(){const j=S.journey;if(!j)return;const was=j.state;j.state="ontrack";j.next=Date.now()+j.interval*1000;if(was==="alerted")notify(`Checked in safe on the way to ${j.dest}.`,j.contacts);save();render();toast("Checked in.")}
+function endJourney(arrived){const j=S.journey;if(!j)return;if(arrived){j.state="arrived";notify(`Arrived safely at ${j.dest}.`,j.contacts)}else{S.journey=null}save();render()}
+function tick(){
+  const j=S.journey;if(!j||j.state==="arrived")return;
+  const now=Date.now();
+  if(now-j.start>=j.duration*1000&&j.state==="ontrack"){endJourney(true);toast("Journey demo: arrived.");return}
+  if(j.state==="ontrack"&&now>=j.next){j.state="warning";j.deadline=now+GRACE*1000;save();render();vibrate()}
+  else if(j.state==="warning"&&now>=j.deadline){
+    j.state="alerted";j.missed++;
+    appendIncident(S,{type:"Missed check-in",desc:`No check-in on journey to ${j.dest}. Simulated alert raised.`,place:`En route to ${j.dest} (simulated position)`,locSource:"demo",offline:isOffline()});
+    notify(`Missed check-in on the way to ${j.dest}.`,j.contacts);save();render();
+  }else updateJourney();
+}
+function updateJourney(){
+  const j=S.journey;if(!j)return;const now=Date.now();
+  const p=j.state==="arrived"?1:Math.min(1,(now-j.start)/(j.duration*1000));
+  const cd=$("jcount");if(cd)cd.textContent=Math.max(0,Math.ceil(((j.state==="warning"?j.deadline:j.next)-now)/1000))+"s";
+  const b=$("jbar");if(b)b.style.width=(p*100).toFixed(1)+"%";
+  const path=$("jpath"),dot=$("jdot");
+  if(path&&dot&&path.getTotalLength){const pt=path.getPointAtLength(p*path.getTotalLength());dot.setAttribute("cx",pt.x);dot.setAttribute("cy",pt.y)}
+}
+setInterval(tick,500);
+
+/* ---------- assistant ---------- */
+const INTENTS=[
+  [/(false alarm|cancel)/i,()=>{if(alarm){endAlarm(true);return"Marked as a false alarm."}if(pending){cancelPending("Marked false alarm");return"Countdown cancelled."}return"There is no active alert."}],
+  [/\b(stop|quiet|ruko)\b|रुको/i,()=>{if(alarm){endAlarm(false);return"Protection stopped."}return"Nothing is running."}],
+  [/(i am safe|i'm safe|check ?in|main safe)|सुरक्षित/i,()=>{if(pending){cancelPending("User confirmed safe");return"Good. Countdown cancelled."}if(S.journey&&S.journey.state!=="arrived"){checkIn();return"Checked in for your journey."}return"Glad you are safe."}],
+  [/(helpline|number|police)/i,()=>"Emergency 112. Women helpline 181. Child helpline 1098. Cyber crime 1930. Please dial from your phone; this prototype cannot call."],
+  [/(status|am i protected)/i,()=>`Protection is ${S.protection?"active":"inactive"} and the app is ${isOffline()?"offline":"online"}.`],
+  [/(help|activate|protect|sos|bachao|danger)|बचाओ|मदद/i,()=>{setTimeout(()=>startCountdown(5,"Voice assistant command",null,true),50);return"Starting a five second countdown. Say or tap I am safe to cancel."}],
+  [/(journey|travel|trip|yatra)|यात्रा/i,()=>{go("journey");return"Opening Safe Journey. Enter your destination."}],
+  [/(evidence|vault|record)/i,()=>{go("vault");return"Opening the Evidence Vault."}],
+  [/(message|inbox|digital)/i,()=>{go("digital");return`Opening Digital Guardian. ${S.messages.filter(m=>m.box==="quarantine").length} message(s) in quarantine.`}],
+  [/(contact|circle|family)/i,()=>{go("circle");return"Opening your Trusted Circle."}],
+  [/go offline/i,()=>{setOffline(true);return"Offline simulation is on."}],
+  [/go online/i,()=>{setOffline(false);return"Offline simulation is off."}]
+];
+function ask(text){
+  text=text.trim();if(!text)return;
+  const phrase=matchPhrase(text,S.phrases);let reply;
+  if(phrase){setTimeout(()=>detect("Distress phrase matched in assistant",88,"Real text match on your configured phrase."),50);reply=`I matched your distress phrase "${phrase}".`}
+  else{const hit=INTENTS.find(([re])=>re.test(text));reply=hit?hit[1]():"I only know a few commands: help, stop, I am safe, start journey, open vault, status, helpline."}
+  S.chat.push({me:true,text},{me:false,text:reply});S.chat=S.chat.slice(-16);save();ui.said="";render();
+  if(S.speakReplies&&!alarm){synth&&synth.cancel();speak(reply,"en")}
+  if(ui.view==="assistant")$("main").scrollTop=1e6;
+}
+let recog=null;
+function toggleListen(){
+  if(ui.listening){ui.listening=false;if(HOSTED){dictation&&dictation.stop()}else recog&&recog.stop();return render()}
+  const fail=m=>{ui.listening=false;toast(m);render()};
+  if(HOSTED){
+    if(!dictation)return fail("Voice input is not available in this view. Type instead.");
+    if(!ui.wired){ui.wired=true;dictation.onFinal(({text})=>ask(text));dictation.onState(({state})=>{if(state==="idle"&&ui.listening){ui.listening=false;render()}})}
+    ui.listening=true;dictation.start().catch(()=>fail("Voice input did not start. Type instead."));
+  }else{
+    const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!R)return fail("This browser has no speech recognition. Type instead.");
+    recog=new R();const tag=langInfo(S.lang)[4];recog.lang=["en","hi","bn","gu","kn","ml","mr","ta","te","ur","pa"].includes(S.lang)?tag:"en-IN";
+    recog.onresult=e=>ask(e.results[0][0].transcript);
+    recog.onerror=e=>fail("Voice input failed ("+e.error+"). Type instead.");
+    recog.onend=()=>{if(ui.listening){ui.listening=false;render()}};
+    ui.listening=true;try{recog.start()}catch(e){return fail("Voice input did not start.")}
+  }
+  render();
+}
+
+/* ---------- real device features (downloaded file only) ---------- */
+async function toggleMic(){
+  if(ui.mic)return stopMic();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return toast("Microphone is not available here.");
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const a=audio(),an=a.createAnalyser();an.fftSize=1024;a.createMediaStreamSource(stream).connect(an);
+    const buf=new Float32Array(an.fftSize);let over=0,rest=0;
+    ui.mic={stream,level:0,timer:setInterval(()=>{
+      an.getFloatTimeDomainData(buf);let s=0;for(const v of buf)s+=v*v;
+      const level=Math.max(0,Math.min(100,Math.round((20*Math.log10(Math.sqrt(s/buf.length)+1e-6)+60)*100/60)));
+      ui.mic.level=level;const el=$("miclevel");if(el){el.style.width=level+"%";$("micnum").textContent=level}
+      over=level>=ui.threshold?over+1:0;
+      if(over>=6&&Date.now()>rest&&!alarm&&!pending){over=0;rest=Date.now()+15000;detect("Sustained loud sound (real microphone)",75,"Real loudness measurement. It cannot tell a scream from music.")}
+    },100)};
+    render();
+  }catch(e){toast("Microphone permission was not granted.")}
+}
+function stopMic(){if(!ui.mic)return;clearInterval(ui.mic.timer);ui.mic.stream.getTracks().forEach(x=>x.stop());ui.mic=null;render()}
+function getLocation(){
+  if(!navigator.geolocation)return toast("Location is not available here.");
+  toast("Your browser will ask for permission.");
+  navigator.geolocation.getCurrentPosition(p=>{ui.location={lat:p.coords.latitude.toFixed(4),lng:p.coords.longitude.toFixed(4),acc:Math.round(p.coords.accuracy)};toast("Location captured once. New records will include it.");render()},
+  ()=>toast("Location permission was not granted."),{timeout:10000});
+}
+
+/* ---------- screens ---------- */
+const SIM='<span class="tagk sim">Simulated</span>',REAL='<span class="tagk real">Real, on device</span>';
+const title=(k,tag)=>`<div class="row"><h2 class="grow" dir="auto">${t(k)}</h2>${tag||""}</div>`;
+const sw=(act,on,label)=>`<input type="checkbox" role="switch" class="switch" data-act="${act}" id="sw-${act}" aria-label="${esc(label)}" ${on?"checked":""}>`;
+const level=r=>r>=70?["High","c-high"]:r>=40?["Elevated","c-mid"]:["Low","c-low"];
+const noteList=n=>S.notes.length?`<ul class="list">${S.notes.slice(0,n).map(x=>`<li><span class="chip ${x.status==="delivered"?"c-ok":"c-mid"}">${x.status==="delivered"?"Delivered*":x.status==="queued"?"Queued":"Sending"}</span><div class="grow"><b>${esc(x.to)}</b><div class="small">${esc(x.text)}</div><div class="time">${when(x.ts)}</div></div></li>`).join("")}</ul><p class="small muted">*Delivery is simulated. No SMS, call or push message is ever sent.</p>`:`<p class="muted small">No alerts yet. They appear when protection activates or you send a test alert.</p>`;
+
+const V={
+home(){
+  const q=S.messages.filter(m=>m.box==="quarantine").length,queued=S.notes.filter(n=>n.status==="queued").length,j=S.journey;
+  const tile=(v,ic,k,sub,hot)=>`<button class="tile ${hot?"hot":""}" data-act="go" data-v="${v}"><span class="ic">${icon(ic)}</span><b dir="auto">${t(k)}</b><small>${sub}</small></button>`;
+  return`<p class="muted" dir="auto" style="text-align:center">${t("tagline")}</p>
+  <section class="card hero"><button class="ring ${S.protection?"on":"off"}" data-act="protect" aria-label="Toggle protection">${MARK}</button>
+  <div class="status" dir="auto" style="color:${S.protection?"#fff":"var(--muted)"}">${t(S.protection?"active":"inactive")}</div>
+  <div class="row" style="justify-content:center">${sw("protect",S.protection,"Protection")}<span class="small muted" dir="ltr">${S.protection?"Detections can start a countdown":"Detections are only logged"}</span></div>
+  <button class="btn big danger" data-act="manual">${t("activate")}</button><span class="small muted" dir="ltr">Demo mode: loud barking and flashing. Turn your volume down first.</span></section>
+  <div class="grid2">
+  ${tile("physical","guard","physical",S.detections.length+" events logged",1)}
+  ${tile("digital","digital","digital",q+" in quarantine",q>0)}
+  ${tile("journey","journey","journey",j?(j.state==="arrived"?"Arrived":j.state==="ontrack"?"In progress":"Check-in missed"):"Not started",j&&j.state!=="ontrack"&&j.state!=="arrived")}
+  ${tile("vault","vault","vault",S.incidents.length+" records")}
+  ${tile("circle","circle","circle",S.contacts.filter(c=>c.on).length+" receive alerts")}
+  ${tile("assistant","mic","assistant","Command demo")}
+  </div>
+  <section class="card"><div class="row nowrap">${icon("offline")}<button class="btn ghost grow" style="justify-content:flex-start;border:0;padding:0" data-act="go" data-v="offline">Offline mode ${queued?`<span class="chip c-mid">${queued} queued</span>`:""}</button>${sw("offline",S.offline,"Simulate offline")}</div></section>
+  <div class="grid2"><button class="btn primary" data-act="guide">Run guided demo</button><button class="btn" data-act="go" data-v="about">${icon("info")}Real vs simulated</button></div>`;
+},
+physical(){
+  const r=ui.risk,[lab]=level(r),a=Math.PI*(1-r/100),col=r>=70?"var(--red)":r>=40?"var(--warn)":"var(--ok)";
+  return`${title("physical",SIM)}<p class="note" dir="ltr">Scream and shout detection here is scripted. No audio model runs, and nothing listens in the background.</p>
+  <section class="card"><svg class="gauge" viewBox="0 0 200 118" role="img" aria-label="Risk ${r} of 100, ${lab}">
+  <path d="M20 100A80 80 0 01180 100" fill="none" stroke="#0a102b" stroke-width="16" stroke-linecap="round"/>
+  ${r>0?`<path d="M20 100A80 80 0 01${(100+80*Math.cos(a)).toFixed(1)} ${(100-80*Math.sin(a)).toFixed(1)}" fill="none" stroke="${col}" stroke-width="16" stroke-linecap="round"/>`:""}
+  <text x="100" y="88" text-anchor="middle" font-size="34" font-weight="800">${r}</text><text x="100" y="110" text-anchor="middle" font-size="12">${lab} risk</text></svg>
+  <canvas class="wave" id="wave" width="640" height="124" aria-hidden="true"></canvas><p class="small muted" style="text-align:center">${esc(ui.riskNote)}</p>
+  <div class="grid2"><button class="btn" data-act="scen" data-v="scream">Simulate scream</button><button class="btn" data-act="scen" data-v="shout">Simulate shouting</button><button class="btn" data-act="scen" data-v="phrase">Simulate distress phrase</button><button class="btn" data-act="scen" data-v="talk">Normal conversation</button></div></section>
+  <button class="btn big danger" data-act="manual">${t("activate")}</button>
+  <section class="card"><div class="row nowrap"><span class="grow"><b>Silent alert</b><div class="small muted">Alert contacts without bark, voice or vibration.</div></span>${sw("silent",S.silent,"Silent alert")}</div>
+  <div class="row"><button class="btn sm" data-act="bark">Test bark sound</button><button class="btn sm ghost" data-act="barkStop">Stop sound</button><label class="btn sm ghost" for="barkfile">${customBuf?"Replace my recording":"Use my own bark file"}</label><input type="file" id="barkfile" accept="audio/*" hidden></div>
+  <p class="small muted">${customBuf?"Using your uploaded audio until the page reloads.":"The built-in bark is generated by code, not recorded from a dog."}</p></section>
+  <section class="card"><div class="row"><h3 class="grow">Distress phrases</h3>${REAL}</div><p class="small muted">Matching typed words against your list is real. Hearing them in audio is not part of this prototype.</p>
+  <div class="row">${S.phrases.map((p,i)=>`<button class="btn sm" data-act="delPhrase" data-v="${i}" aria-label="Remove phrase ${esc(p)}"><span dir="auto">${esc(p)}</span> ✕</button>`).join("")||'<span class="muted small">No phrases yet.</span>'}</div>
+  <form class="row nowrap" data-form="phrase"><input type="text" id="newphrase" maxlength="40" placeholder="Add a phrase" aria-label="Add a phrase"><button class="btn">Add</button></form>
+  <form class="row nowrap" data-form="said"><input type="text" id="said" data-bind="phraseText" value="${esc(ui.phraseText)}" placeholder="Type what was said" aria-label="Type what was said"><button class="btn primary">Check</button></form></section>
+  <section class="card"><div class="row"><h3 class="grow">Microphone loudness trigger</h3>${REAL}</div>
+  ${HOSTED?`<p class="small muted">This hosted preview blocks the microphone. Open the downloaded SHIELD.html file in a browser to try it.</p>`:`<p class="small muted">Measures volume only, after you grant permission. Audio is not recorded or uploaded. It works only while this screen is open.</p>
+  <button class="btn" data-act="mic">${ui.mic?"Stop microphone":"Allow microphone and start"}</button>
+  ${ui.mic?`<div class="bar"><i id="miclevel"></i></div><label class="f">Trigger level: <span id="thr">${ui.threshold}</span> (now <span id="micnum">0</span>)<input type="range" id="threshold" min="30" max="95" value="${ui.threshold}"></label>`:""}`}</section>
+  <section class="card"><h3>Detection history</h3>${S.detections.length?`<ul class="list">${S.detections.slice(0,8).map(d=>`<li><span class="chip ${level(d.risk)[1]}">${d.risk}</span><div class="grow"><b>${esc(d.kind)}</b><div class="small">${esc(d.result)}</div><div class="time">${when(d.ts)}</div></div></li>`).join("")}</ul><button class="btn sm ghost" data-act="clearDet">Clear history</button>`:'<p class="muted small">Nothing detected yet.</p>'}</section>`;
+},
+digital(){
+  const list=S.messages.filter(m=>m.box===ui.tab).sort((a,b)=>b.ts-a.ts),n=b=>S.messages.filter(m=>m.box===b).length;
+  const res=ui.testResult;
+  return`${title("digital",SIM)}<p class="note" dir="ltr">This is a sample inbox. SHIELD cannot read your SMS, WhatsApp or social messages. Labels come from keyword rules that run on this device. They are not AI and will miss or mislabel real messages.</p>
+  <button class="btn primary" data-act="incoming">Simulate incoming message</button>
+  <div class="tabs" role="tablist">${[["inbox","Inbox"],["quarantine","Quarantine"],["blocked","Blocked"]].map(([k,l])=>`<button role="tab" aria-selected="${ui.tab===k}" data-act="tab" data-v="${k}">${l} (${n(k)})</button>`).join("")}</div>
+  ${list.map(m=>`<article class="card"><div class="row"><b class="grow" style="overflow-wrap:anywhere">${esc(m.from)}</b><span class="chip c-${m.cat}" dir="auto">${t(m.cat)}</span></div><div class="time">${when(m.ts)}</div>
+   <div class="msgbody">${m.box==="inbox"||m.open?`<span dir="auto">${esc(m.text)}</span>`:`<span class="veil" dir="ltr">Content hidden to protect you. Use the first button below to read it.</span>`}</div>
+   ${m.open||m.box==="inbox"?`<div class="small muted">${m.why.length?"Matched: "+esc(m.why.join(", ")):"No risk pattern matched. This does not guarantee the message is safe."}</div>`:""}
+   <div class="row">${m.box!=="inbox"?`<button class="btn sm" data-act="review" data-v="${m.id}">${m.open?"Hide":t("review")}</button>`:""}
+   ${m.box!=="blocked"?`<button class="btn sm" data-act="block" data-v="${m.id}">${t("block")}</button>`:`<button class="btn sm" data-act="unblock" data-v="${m.id}">Unblock</button>`}
+   <button class="btn sm" data-act="report" data-v="${m.id}" ${m.reported?"disabled":""}>${m.reported?"Reported (simulated)":t("report")}</button>
+   <button class="btn sm" data-act="preserve" data-v="${m.id}" ${m.preserved?"disabled":""}>${m.preserved?"In Evidence Vault":t("preserve")}</button>
+   ${m.box==="quarantine"&&m.open?`<button class="btn sm ghost" data-act="release" data-v="${m.id}">Move to inbox</button>`:""}</div></article>`).join("")||'<p class="muted" style="text-align:center;padding:12px">Nothing in this folder.</p>'}
+  <section class="card"><div class="row"><h3 class="grow">Try your own message</h3>${REAL}</div>
+  <textarea id="test" data-bind="test" aria-label="Message to check" placeholder="Example: Share your OTP to claim the prize">${esc(ui.test)}</textarea>
+  <button class="btn" data-act="classify">Check with keyword rules</button>
+  ${res?`<div class="row"><span class="chip c-${res.cat}">${t(res.cat)}</span><span class="small muted grow">${res.why.length?esc(res.why.join(", ")):"No pattern matched"}</span></div><button class="btn sm" data-act="addTest">Add to demo inbox</button>`:""}</section>
+  <p class="small muted">To report real cyber abuse in India, call 1930 or visit cybercrime.gov.in.</p>`;
+},
+journey(){
+  const j=S.journey;
+  if(!ui.pick)ui.pick=S.contacts.filter(c=>c.on).map(c=>c.id);
+  if(!j)return`${title("journey",SIM)}<p class="note" dir="ltr">No GPS tracking. Movement and arrival are played back on a timer, and timings are shortened for the demo.</p>
+  <section class="card"><label class="f"><span dir="auto">${t("destination")}</span><input type="text" id="dest" data-bind="dest" value="${esc(ui.dest)}" maxlength="60" placeholder="Where are you going?"></label>
+  <div class="row">${["Home","College hostel","Central Metro Station"].map(d=>`<button class="btn sm ghost" data-act="dest" data-v="${d}">${d}</button>`).join("")}</div>
+  <label class="f">Check in every<select id="interval">${[[15,"15 seconds (demo)"],[30,"30 seconds (demo)"],[60,"1 minute (demo)"]].map(([v,l])=>`<option value="${v}" ${ui.interval==v?"selected":""}>${l}</option>`).join("")}</select></label>
+  <h3 dir="auto">${t("circle")}</h3>${S.contacts.map(c=>`<label class="row nowrap"><input type="checkbox" data-act="pick" data-v="${c.id}" id="pick-${c.id}" ${ui.pick.includes(c.id)?"checked":""}><span class="grow">${esc(c.name)} <span class="muted small">${esc(c.rel)}</span></span></label>`).join("")||'<p class="small muted">Add a contact in Trusted Circle first.</p>'}
+  <button class="btn big primary" data-act="startJ">${t("startJourney")}</button></section>`;
+  const st={ontrack:["On track","c-ok"],warning:["Check-in due now","c-mid"],alerted:[t("missed"),"c-high"],arrived:["Arrived","c-ok"]}[j.state];
+  return`${title("journey",SIM)}<section class="card"><div class="row"><h3 class="grow" style="overflow-wrap:anywhere">${esc(j.dest)}</h3><span class="chip ${st[1]}" dir="auto">${st[0]}</span></div>
+  <svg class="route" viewBox="0 0 320 150" role="img" aria-label="Schematic route, not a real map"><path d="M0 40H320M0 112H320M70 0V150M225 0V150" stroke="#19224b" stroke-width="9" fill="none"/>
+  <path id="jpath" d="M28 120C70 120 55 70 105 70S150 118 190 96 215 30 292 30" fill="none" stroke="#8b5cf6" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 10"/>
+  <circle cx="28" cy="120" r="7" fill="#fff"/><circle cx="292" cy="30" r="9" fill="#ff3b55" stroke="#fff" stroke-width="3"/><circle id="jdot" cx="28" cy="120" r="8" fill="#35d399" stroke="#fff" stroke-width="3"/>
+  <text x="160" y="143" text-anchor="middle" fill="#a9b1d9" font-size="10">Schematic route, not a map</text></svg>
+  <div class="bar"><i id="jbar"></i></div>
+  ${j.state==="ontrack"?`<div style="text-align:center"><div class="small muted">Next check-in due in</div><div class="count" id="jcount"></div></div>`:""}
+  ${j.state==="warning"?`<div class="note" style="text-align:center"><b dir="auto">${t("missed")}</b><div class="count" id="jcount"></div>Check in now or your contacts get a simulated alert.</div>`:""}
+  ${j.state==="alerted"?`<div class="note" style="border-color:var(--red);color:#ffc2cb"><b dir="auto">${t("missed")}.</b> Simulated alert raised for ${j.contacts.length} contact(s) and recorded in the Evidence Vault.</div><button class="btn danger" data-act="manual">${t("activate")}</button>`:""}
+  ${j.state==="arrived"?`<p>You reached your destination. Contacts were told (simulated).</p><button class="btn primary" data-act="endJ">Plan a new journey</button>`:`<button class="btn big primary" data-act="checkin">${t("imSafe")}</button><div class="grid2"><button class="btn" data-act="miss" ${j.state!=="ontrack"?"disabled":""}>Simulate missed check-in</button><button class="btn" data-act="arrive">Simulate arrival</button></div><button class="btn sm ghost" data-act="endJ">Cancel journey</button>`}</section>
+  <section class="card"><h3>Alerts</h3>${noteList(4)}</section>`;
+},
+vault(){
+  const st=chainStatus(),bad=st.filter(s=>s!=="intact").length;
+  return`${title("vault",SIM)}<p class="note" dir="ltr">Sample and demo records only. SHIELD does not record audio, video or background location. The SHA-256 hash chain is real and shows edits, but anyone with access to this browser could rebuild it, so these records are not legal evidence.</p>
+  <section class="card"><div class="row"><span class="chip ${bad?"c-high":"c-ok"}">${bad?bad+" record(s) failed check":"All "+st.length+" records intact"}</span>${REAL}</div>
+  <div class="grid2"><button class="btn" data-act="tamper">${ui.tamper?"Undo tampering":"Tamper demo"}</button><button class="btn primary" data-act="export" dir="auto">${t("export")}</button></div>
+  ${HOSTED?'<p class="small muted">Real location capture is blocked in this hosted preview. It works in the downloaded file.</p>':`<button class="btn sm" data-act="loc">${ui.location?"Location attached. Capture again":"Attach my real location (asks permission)"}</button>${ui.location?`<div class="small muted">${ui.location.lat}, ${ui.location.lng} (±${ui.location.acc} m). Used for new records until reload.</div><button class="btn sm ghost" data-act="forget">Forget location</button>`:""}`}</section>
+  ${S.incidents.map((r,i)=>[r,st[i]]).reverse().map(([r,s])=>`<article class="card"><div class="row"><b class="grow">${r.id} · ${esc(r.type)}</b><span class="chip ${s==="intact"?"c-ok":"c-high"}">${s==="intact"?"Intact":s==="altered"?"Altered":"Chain broken"}</span></div>
+  <p style="overflow-wrap:anywhere">${esc(r.desc)}</p><div class="time">${when(r.ts)}${r.offline?" · saved while offline":""}</div>
+  <div class="small muted">Location: ${esc(r.place)} ${r.locSource==="demo"?'<span class="tagk sim">Demo</span>':r.locSource==="device"?'<span class="tagk real">Device</span>':""}</div><code class="hash" dir="ltr">SHA-256 ${r.hash}</code></article>`).join("")}`;
+},
+circle(){
+  const e=ui.editing,c=e&&S.contacts.find(x=>x.id===e)||{name:"",rel:"",phone:""};
+  return`${title("circle",SIM)}<p class="note" dir="ltr">Use made-up names and numbers. Nobody is ever contacted, and details stay in this browser.</p>
+  <section class="card">${S.contacts.length?`<ul class="list">${S.contacts.map(x=>`<li style="flex-direction:column"><div class="row nowrap" style="width:100%"><div class="grow"><b>${esc(x.name)}</b><div class="small muted">${esc(x.rel)} · <span dir="ltr">${esc(x.phone)}</span></div></div>${`<input type="checkbox" role="switch" class="switch" data-act="alerts" data-v="${x.id}" id="al-${x.id}" aria-label="Send alerts to ${esc(x.name)}" ${x.on?"checked":""}>`}</div>
+  <div class="row"><button class="btn sm" data-act="test" data-v="${x.id}">Send test alert</button><button class="btn sm ghost" data-act="edit" data-v="${x.id}">Edit</button>${ui.deleting===x.id?`<button class="btn sm danger" data-act="reallyDel" data-v="${x.id}">Confirm remove</button><button class="btn sm ghost" data-act="keep">Keep</button>`:`<button class="btn sm ghost" data-act="del" data-v="${x.id}">Remove</button>`}</div></li>`).join("")}</ul>`:'<p class="muted">Your circle is empty. Add someone below.</p>'}</section>
+  <form class="card" data-form="contact" id="cform"><h3 dir="auto">${e?"Edit contact":t("addContact")}</h3>
+  <label class="f">Name<input type="text" id="cname" value="${esc(c.name)}" maxlength="40" required></label>
+  <label class="f">Relationship<input type="text" id="crel" value="${esc(c.rel)}" maxlength="30" placeholder="Mother, friend, teacher"></label>
+  <label class="f">Sample phone number<input type="tel" id="cphone" value="${esc(c.phone)}" maxlength="20" placeholder="+91 00000 00004"></label>
+  <div class="row"><button class="btn primary grow">${e?"Save changes":t("addContact")}</button>${e?'<button type="button" class="btn ghost" data-act="cancelEdit">Cancel</button>':""}</div></form>
+  <section class="card"><h3>Alerts</h3>${noteList(6)}</section>
+  <section class="card"><h3>Real helplines in India</h3><p class="small muted">Dial these from your phone. This prototype never calls them.</p><ul class="list">${[["112","Emergency response"],["181","Women helpline"],["1098","Child helpline"],["1930","Cyber crime helpline"]].map(([n,l])=>`<li><b style="min-width:48px;font-size:17px">${n}</b><span class="grow">${l}</span></li>`).join("")}</ul></section>`;
+},
+assistant(){
+  const can=HOSTED?!!dictation:!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+  return`${title("assistant",SIM)}<p class="note" dir="ltr">No AI model answers here. It matches your words to a short command list. Voice input, where offered, uses your browser or app's speech service, which may need internet and may process audio off the device.</p>
+  <div class="chat">${(S.chat.length?S.chat:[{me:false,text:"Hello. Try a command below, or type one of your distress phrases."}]).map(m=>`<div class="bubble ${m.me?"me":"bot"}" dir="auto">${esc(m.text)}</div>`).join("")}</div>
+  <div class="row">${["Am I protected?","Start journey","Helpline numbers","Help me","I am safe"].map(c=>`<button class="btn sm" data-act="say" data-v="${c}">${c}</button>`).join("")}</div>
+  <form class="row nowrap" data-form="ask"><input type="text" id="cmd" data-bind="said" value="${esc(ui.said)}" placeholder="Type a command" aria-label="Command"><button class="btn primary">Send</button></form>
+  <button class="btn big ${ui.listening?"danger":""}" data-act="listen" ${can&&!isOffline()?"":"disabled"}>${icon("mic")}${ui.listening?"Stop listening":"Speak a command"}</button>
+  ${isOffline()?'<p class="small muted">Voice input is switched off in offline mode. Typed commands still work.</p>':can?"":'<p class="small muted">Voice input is not available in this view. Typed commands work.</p>'}
+  <div class="row nowrap"><span class="grow">Read replies aloud</span>${sw("speakReplies",S.speakReplies,"Read replies aloud")}</div>`;
+},
+offline(){
+  const off=isOffline(),q=S.notes.filter(n=>n.status==="queued").length,local=!!voiceFor("en")&&voices.some(v=>v.localService&&/^en/i.test(v.lang));
+  return`<div class="row"><h2 class="grow">Offline mode</h2><span class="tagk sim">Simulated switch</span></div>
+  <section class="card"><div class="row nowrap"><span class="grow"><b>Simulate no internet</b><div class="small muted">Your real connection reads: ${navigator.onLine?"online":"offline"}.</div></span>${sw("offline",S.offline,"Simulate offline")}</div>
+  <button class="btn danger" data-act="drill">Run offline drill</button><p class="small muted">Switches offline, activates protection, stores the incident and queues alerts.</p></section>
+  <section class="card"><h3>On this device ${off?"while offline":""}</h3><ul class="list">${[
+   ["Protection status",S.protection?"Active, kept locally":"Inactive, kept locally",1],
+   ["Dog-barking audio","Generated on device",1],
+   ["Incident storage",storageOK?S.incidents.length+" records in browser storage":"Storage blocked: records last until reload",storageOK],
+   ["Keyword and phrase checks","Run on device",1],
+   ["Spoken warning",local?"A local English voice is installed":"No local voice confirmed. Warning shows as text",local],
+   ["Alert delivery",off?q+" queued until internet returns":"Simulated delivery available",!off],
+   ["Voice input",off?"Off":"Depends on browser",!off]
+  ].map(([a,b,ok])=>`<li><span class="chip ${ok?"c-ok":"c-mid"}">${ok?"Ready":"Limited"}</span><div class="grow"><b>${a}</b><div class="small muted">${b}</div></div></li>`).join("")}</ul></section>
+  <section class="card"><h3>Alert queue</h3>${noteList(8)}</section>
+  <p class="small muted">The downloaded SHIELD.html file opens and runs without internet. A hosted web link still needs a connection to load the first time.</p>`;
+},
+language(){
+  const ready=LANGS.slice(1).filter(l=>voiceFor(l[0])).length;
+  return`${title("language",REAL)}<p class="note" dir="ltr">All 22 Scheduled Languages have draft labels and warnings written by AI. No native speaker has reviewed them. Experimental drafts are the most likely to be wrong. Longer explanations stay in English.</p>
+  <p class="small muted">Speech uses voices installed on your device or browser. Voices found for ${ready} of 22 languages${isOffline()?" (offline voices only)":""}. A voice badge means a voice is listed, so tap Play to confirm you can hear it.</p>
+  <section class="card" style="gap:0">${LANGS.map(l=>{const v=voiceFor(l[0]),sel=S.lang===l[0];return`<div class="lang ${sel?"sel":""}"><button class="pick" data-act="lang" data-v="${l[0]}" aria-pressed="${sel}"><span class="native" lang="${l[0]}">${l[2]}${sel?" ✓":""}</span><span class="small muted">${l[1]} · ${l[3]}</span><span class="row" style="gap:5px">${v?'<span class="tagk real">Voice found</span>':'<span class="tagk info">Text only here</span>'}${l[5]===2?'<span class="tagk sim">Experimental draft</span>':l[5]?'<span class="tagk info">Unreviewed draft</span>':""}</span></button><button class="btn sm" data-act="playW" data-v="${l[0]}" ${v?"":"disabled"} aria-label="Play warning in ${l[1]}">Play</button></div>`}).join("")}</section>
+  <section class="card"><h3>Sample warnings in ${langInfo(S.lang)[1]}</h3><ul class="list">${["warning","distress","missed","queued","harmful"].map(k=>`<li style="flex-direction:column;gap:2px"><b dir="auto" lang="${S.lang}">${t(k)}</b>${S.lang!=="en"?`<span class="small muted" dir="ltr">${T.en[KEYS.indexOf(k)]}</span>`:""}</li>`).join("")}</ul></section>`;
+},
+about(){
+  const rows=[
+   ["real","Keyword classification of messages","Plain rules on this device. Not AI."],
+   ["real","Typed distress-phrase matching","Compares text with your list."],
+   ["real","SHA-256 integrity chain","Detects edits to stored records."],
+   ["real","Dog bark and spoken warning","Bark is synthesised; voice comes from your device."],
+   ["real","Local saving","Browser storage on this device only."],
+   ["real","Microphone loudness trigger","Downloaded file only, with permission. Volume, not scream recognition."],
+   ["real","One-time location capture","Downloaded file only, with permission. No tracking."],
+   ["sim","Scream, shout and distress AI","Fixed demo scores."],
+   ["sim","Message interception","Sample inbox only."],
+   ["sim","Journey movement and GPS","Timer-driven drawing."],
+   ["sim","Alerts, reporting, blocking","Nothing leaves this device."],
+   ["sim","Evidence capture and secure export","No recording, no encryption."],
+   ["sim","Offline switch","Imitates loss of internet inside the app."],
+   ["no","Electric shock deterrent","Not implemented, by design."]];
+  return`<h2>Real vs simulated</h2><section class="card"><ul class="list">${rows.map(([k,a,b])=>`<li style="flex-direction:column;gap:4px"><span>${k==="real"?REAL:k==="sim"?SIM:'<span class="tagk info">Excluded</span>'}</span><b>${a}</b><span class="small muted">${b}</span></li>`).join("")}</ul></section>
+  <section class="card"><h3>Roadmap to a real product</h3><p class="small">On-device audio model trained and tested for Indian environments. Native app for background protection with clear consent. Verified alert gateway. Encrypted, server-timestamped evidence. Native-speaker review of every translation. Co-design with women, children, parents and child-safety experts.</p></section>
+  ${ui.confirmReset?'<div class="grid2"><button class="btn danger" data-act="reset">Erase and restore samples</button><button class="btn" data-act="noreset">Keep my data</button></div>':'<button class="btn" data-act="askreset">Reset demo data</button>'}
+  <p class="small muted">SHIELD is a prototype. Do not rely on it for safety. In an emergency call 112.</p>`;
+}};
+
+/* ---------- guided demo ---------- */
+const GUIDE=[
+ ["Detect","A simulated scream starts a cancellable countdown, then barking and flashing. Press Stop when done.","Play the scream",()=>{go("physical");S.protection=true;detect(SCEN.scream.kind,SCEN.scream.risk,SCEN.scream.note)}],
+ ["Digital","A phishing message arrives and goes straight to quarantine.","Send the message",()=>{ui.tab="quarantine";go("digital");incoming(0)}],
+ ["Offline","No internet: protection still works and alerts wait in a queue.","Run offline drill",()=>{go("offline");drill()}],
+ ["Reconnect","The queue empties once the connection returns.","Go online",()=>{go("offline");setOffline(false)}],
+ ["Evidence","Change a stored record and watch the integrity check catch it. Use Undo afterwards.","Tamper with a record",()=>{go("vault");if(!ui.tamper)tamper()}],
+ ["Languages","Switch the labels and warnings to Hindi, then explore all 22.","Switch to Hindi",()=>{if(ui.tamper)tamper();S.lang="hi";save();go("language")}]
+];
+function drawGuide(){
+  const g=$("guide");if(ui.guide===null){g.hidden=true;return}
+  const s=GUIDE[ui.guide];g.hidden=false;
+  g.innerHTML=`<div class="row nowrap"><b class="grow">${ui.guide+1} of ${GUIDE.length}: ${s[0]}</b><button class="btn sm ghost" data-act="gEnd">Exit</button></div><div class="small">${s[1]}</div><div class="row"><button class="btn sm grow" data-act="gRun">${s[2]}</button><button class="btn sm ghost" data-act="gNext">${ui.guide<GUIDE.length-1?"Next step":"Finish"}</button></div>`;
+}
+
+/* ---------- actions ---------- */
+const POOL=[
+ ["BANK-KYC","Your account is suspended. Verify your OTP at http://kyc-update.example now"],
+ ["Priya","Class is at 10 tomorrow. Bring your notebook."],
+ ["Parcel Desk","Your parcel is held. Pay a fee today to release it, urgent."],
+ ["Unknown +91 00000 00044","Reply now or else. I am watching you."],
+ ["troll_user","Shut up, you pathetic loser."]];
+let poolAt=0;
+function incoming(i){
+  const[from,text]=POOL[i===undefined?poolAt++%POOL.length:i];
+  if(S.blocked.includes(from))return toast(`${from} is blocked. Message stopped.`);
+  const m=makeMsg(from,text,Date.now());S.messages.push(m);ui.tab=m.box;save();render();
+  toast(m.box==="quarantine"?t("harmful"):"New message: no risk pattern matched.");
+}
+function drill(){S.offline=true;save();activate("Offline drill",null)}
+function tamper(){
+  if(ui.tamper){const r=S.incidents.find(x=>x.id===ui.tamper.id);if(r)r.desc=ui.tamper.desc;ui.tamper=null}
+  else{const r=S.incidents[S.incidents.length-1];if(!r)return;ui.tamper={id:r.id,desc:r.desc};r.desc=r.desc+" [edited after saving]"}
+  save();render();
+}
+// A reload must not leave a tamper demo stuck without an undo.
+S.incidents.forEach(r=>{if(r.desc.endsWith(" [edited after saving]"))ui.tamper={id:r.id,desc:r.desc.slice(0,-" [edited after saving]".length)}});
+function startExport(){
+  const st=chainStatus();
+  const man={product:"SHIELD prototype",simulated:true,encrypted:false,generated:new Date().toISOString(),integrity:st.every(s=>s==="intact")?"all hashes match":"CHECK FAILED",records:S.incidents.map((r,i)=>({...r,status:st[i]}))};
+  const x=ui.exporting={step:0,ok:st.every(s=>s==="intact"),json:JSON.stringify(man,null,2)};drawOverlay();
+  const next=()=>{if(ui.exporting!==x)return;x.step++;drawOverlay();if(x.step<4)setTimeout(next,550)};setTimeout(next,450);
+}
+function go(v){if(ui.view==="physical"&&v!=="physical")stopMic();ui.view=v;ui.deleting=null;ui.confirmReset=false;render();$("main").scrollTop=0}
+const msg=id=>S.messages.find(m=>m.id===id);
+const ACT={
+  go:v=>go(v),
+  protect:()=>{S.protection=!S.protection;save();render()},
+  offline:()=>setOffline(!S.offline),
+  silent:()=>{S.silent=!S.silent;save();render()},
+  speakReplies:()=>{S.speakReplies=!S.speakReplies;if(!S.speakReplies&&synth)synth.cancel();save();render()},
+  manual:()=>activate("Manual activation",null),
+  stop:()=>endAlarm(false), false:()=>endAlarm(true),
+  flash:()=>{S.flash=!flashing();save();drawOverlay()},
+  cancel:()=>cancelPending("User confirmed safe"), cancelFalse:()=>cancelPending("Marked false alarm"),
+  now:()=>{const p=pending;if(p)activate(p.why,p.rec)},
+  scen:v=>{audio();const s=SCEN[v];const note=v==="phrase"&&S.phrases[0]?`Scripted result: heard "${S.phrases[0]}".`:s.note;if(v==="phrase"&&!S.phrases.length)return toast("Add a distress phrase first.");detect(s.kind,s.risk,note)},
+  bark:()=>{if(!playBark())toast("Audio is not supported in this browser.")}, barkStop:stopBark,
+  delPhrase:v=>{S.phrases.splice(+v,1);save();render()},
+  clearDet:()=>{S.detections=[];save();render()},
+  mic:toggleMic,
+  tab:v=>{ui.tab=v;render()},
+  incoming:()=>incoming(),
+  review:v=>{const m=msg(v);m.open=!m.open;save();render()},
+  block:v=>{const m=msg(v);if(!S.blocked.includes(m.from))S.blocked.push(m.from);S.messages.filter(x=>x.from===m.from).forEach(x=>{x.box="blocked";x.open=false});save();render();toast("Sender blocked in this demo.")},
+  unblock:v=>{const m=msg(v);S.blocked=S.blocked.filter(f=>f!==m.from);S.messages.filter(x=>x.from===m.from).forEach(x=>{x.box=x.cat==="safe"?"inbox":"quarantine"});save();render()},
+  release:v=>{const m=msg(v);m.box="inbox";save();render()},
+  report:v=>{msg(v).reported=true;save();render();toast("Report simulated. Nothing was sent.")},
+  preserve:v=>{const m=msg(v);appendIncident(S,{type:"Message preserved",desc:`${m.cat} message from ${m.from}: "${m.text}"`,offline:isOffline()});m.preserved=true;save();render();toast("Saved to Evidence Vault.")},
+  classify:()=>{if(!ui.test.trim())return toast("Type a message first.");ui.testResult=classify(ui.test);render()},
+  addTest:()=>{const m=makeMsg("My test message",ui.test,Date.now());S.messages.push(m);ui.tab=m.box;ui.test="";ui.testResult=null;save();render();$("main").scrollTop=0},
+  dest:v=>{ui.dest=v;render()},
+  pick:v=>{ui.pick=ui.pick.includes(v)?ui.pick.filter(x=>x!==v):[...ui.pick,v];render()},
+  startJ:startJourney, checkin:checkIn, endJ:()=>endJourney(false), arrive:()=>endJourney(true),
+  miss:()=>{if(S.journey){S.journey.next=Date.now();tick()}},
+  tamper, export:startExport, loc:getLocation, forget:()=>{ui.location=null;render()},
+  closeExport:()=>{ui.exporting=null;drawOverlay()},
+  copyExport:()=>{const j=ui.exporting.json;const no=()=>toast("Copy was blocked. Select the text above instead.");navigator.clipboard?navigator.clipboard.writeText(j).then(()=>toast("Manifest copied."),no):no()},
+  saveExport:async()=>{const data=ui.exporting.json,filename="shield-demo-manifest.json";
+    if(HOSTED){try{await downloads.save({filename,data});toast("File saved.")}catch(e){toast("File was not saved.")}return}
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},
+  alerts:v=>{const c=S.contacts.find(x=>x.id===v);c.on=!c.on;ui.pick=null;save();render()},
+  test:v=>{notify("Test alert from SHIELD demo.",[v]);render();toast(isOffline()?t("queued"):"Test alert simulated.")},
+  edit:v=>{ui.editing=v;render();$("cform").scrollIntoView({block:"start"});$("cname").focus()},
+  cancelEdit:()=>{ui.editing=null;render()},
+  del:v=>{ui.deleting=v;render()}, keep:()=>{ui.deleting=null;render()},
+  reallyDel:v=>{S.contacts=S.contacts.filter(c=>c.id!==v);if(ui.editing===v)ui.editing=null;ui.pick=null;ui.deleting=null;save();render()},
+  say:v=>ask(v), listen:toggleListen,
+  lang:v=>{S.lang=v;save();render()},
+  playW:v=>{synth&&synth.cancel();speak(t("warning",v),v).then(ok=>{if(!ok)toast("The voice did not play on this device.")})},
+  drill, askreset:()=>{ui.confirmReset=true;render()}, noreset:()=>{ui.confirmReset=false;render()},
+  reset:()=>{S=seed();ui.pick=null;ui.tamper=null;ui.editing=null;ui.guide=null;ui.testResult=null;ui.test="";ui.dest="";ui.risk=6;save();go("home");toast("Demo data restored.")},
+  guide:()=>{ui.guide=0;drawGuide()},
+  gRun:()=>{audio();GUIDE[ui.guide][3]()}, gNext:()=>{ui.guide=ui.guide<GUIDE.length-1?ui.guide+1:null;if(ui.guide===null)go("home");drawGuide()}, gEnd:()=>{ui.guide=null;drawGuide()}
+};
+
+/* ---------- render ---------- */
+const NAV=[["home","home","nHome"],["physical","guard","nGuard"],["digital","digital","nDigital"],["journey","journey","nJourney"],["vault","vault","nVault"]];
+function render(){
+  const main=$("main");if(!main)return;
+  const f=document.activeElement,fid=f&&f.id,sel=fid&&f.selectionStart!=null?[f.selectionStart,f.selectionEnd]:null,top=main.scrollTop;
+  // keep half-typed form fields across background re-renders
+  const keep={};if(main.dataset.view===ui.view)main.querySelectorAll("#cname,#crel,#cphone,#newphrase").forEach(e=>keep[e.id]=[e.value,e.defaultValue]);
+  const info=langInfo(S.lang);
+  $("app").dir=info[6]?"rtl":"ltr";
+  main.innerHTML=V[ui.view]();main.dataset.view=ui.view;
+  for(const id in keep){const e=$(id);if(e&&e.defaultValue===keep[id][1])e.value=keep[id][0]}
+  const off=isOffline();
+  $("top").innerHTML=`<button class="brand" data-act="go" data-v="home" aria-label="SHIELD home">${MARK}<b>SHIELD</b></button>
+  <button class="pill ${off?"off":""}" data-act="go" data-v="offline"><span class="dot"></span><span dir="auto">${t(off?"offline":"online")}</span></button>
+  <button class="pill" data-act="go" data-v="language" aria-label="${esc(t("language"))}">${icon("globe")}<span>${S.lang.toUpperCase()}</span></button>`;
+  $("nav").innerHTML=NAV.map(([v,i,k])=>`<button data-act="go" data-v="${v}" ${ui.view===v?'aria-current="page"':""}>${icon(i)}<span dir="auto">${t(k)}</span></button>`).join("");
+  const j=S.journey,b=$("banner");
+  if(j&&(j.state==="warning"||j.state==="alerted")&&ui.view!=="journey"){b.hidden=false;b.className="banner bad";b.innerHTML=`<b class="grow" dir="auto">${t("missed")}</b><button class="btn sm" data-act="checkin">${t("imSafe")}</button><button class="btn sm ghost" data-act="go" data-v="journey">Open</button>`}else b.hidden=true;
+  if(fid){const e=$(fid);if(e){e.focus({preventScroll:true});if(sel&&e.setSelectionRange)try{e.setSelectionRange(...sel)}catch(x){}}}
+  main.scrollTop=top;
+  drawGuide();updateJourney();drawWave();
+}
+function drawWave(){
+  cancelAnimationFrame(drawWave.r);const c=$("wave");if(!c)return;const g=c.getContext("2d");
+  const frame=now=>{
+    if(!c.isConnected)return;const live=now<ui.wave,amp=live?ui.waveAmp:.05;
+    g.clearRect(0,0,640,124);g.fillStyle=live&&ui.waveAmp>.7?"#ff3b55":"#8b5cf6";
+    for(let i=0;i<64;i++){const h=3+amp*108*Math.abs(Math.sin(i*.7+(live?now/70:i))*Math.sin(i*.23+(live?now/190:2)));g.fillRect(i*10+2,62-h/2,6,h)}
+    if(live)drawWave.r=requestAnimationFrame(frame);
+  };
+  frame(performance.now());
+}
+document.addEventListener("click",e=>{
+  const el=e.target.closest("[data-act]");if(!el||el.disabled)return;
+  const f=ACT[el.dataset.act];if(f)f(el.dataset.v);
+});
+document.addEventListener("input",e=>{
+  const el=e.target;if(el.dataset.bind){ui[el.dataset.bind]=el.value;if(el.id==="test"&&ui.testResult){ui.testResult=null;render()}}
+  if(el.id==="threshold"){ui.threshold=+el.value;$("thr").textContent=el.value}
+});
+document.addEventListener("change",async e=>{
+  if(e.target.id==="interval")ui.interval=+e.target.value;
+  if(e.target.id==="barkfile"){const file=e.target.files[0];if(!file)return;
+    try{const a=audio();customBuf=await a.decodeAudioData(await file.arrayBuffer());toast("Your recording will be used until reload.");render();playBark()}catch(x){toast("That file could not be played. Try a WAV or MP3.")}}
+});
+document.addEventListener("submit",e=>{
+  e.preventDefault();const k=e.target.dataset.form;
+  if(k==="phrase"){const v=$("newphrase").value.trim();if(!norm(v))return toast("Type a phrase first.");if(!S.phrases.some(p=>norm(p)===norm(v)))S.phrases.push(v);$("newphrase").value="";save();render()}
+  if(k==="said"){const hit=matchPhrase(ui.phraseText,S.phrases);if(hit)detect("Typed distress phrase",88,`Real text match: "${hit}".`);else toast("No configured phrase found in that text.")}
+  if(k==="ask")ask($("cmd").value);
+  if(k==="contact"){const name=$("cname").value.trim(),rel=$("crel").value.trim()||"Contact",phone=$("cphone").value.trim()||"Not set";
+    if(!name)return toast("Enter a name.");
+    if(ui.editing)Object.assign(S.contacts.find(c=>c.id===ui.editing),{name,rel,phone});else S.contacts.push({id:uid(),name,rel,phone,on:true});
+    ui.editing=null;ui.pick=null;["cname","crel","cphone"].forEach(i=>$(i).value="");$("main").dataset.view="";save();render();toast("Contact saved.")}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(alarm)endAlarm(false);else if(pending)cancelPending("Cancelled with Escape");else if(ui.exporting){ui.exporting=null;drawOverlay()}}});
+addEventListener("online",()=>{render();deliver()});addEventListener("offline",render);
+document.querySelectorAll("[data-mark]").forEach(e=>e.innerHTML=MARK);
+render();deliver();
+
+})();
+</script>
+</body>
+</html>
