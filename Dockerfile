@@ -1,3 +1,4 @@
 FROM nginx:alpine
-COPY index.html /usr/share/nginx/html/index.html
+# Serve the user's full prototype at the web server root.
+COPY SHIELD.html /usr/share/nginx/html/index.html
 EXPOSE 80
