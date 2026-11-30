@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SHIELD Safety Prototype</title>
+<style>
+:root{font-family:system-ui,-apple-system,sans-serif;color:#f7f8ff;background:#080d24}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center}.card{width:min(92vw,620px);padding:32px;border:1px solid #394477;border-radius:20px;background:#111838;text-align:center}.mark{font-size:52px}.muted{color:#a9b1d9}button{border:0;border-radius:12px;padding:12px 16px;background:#8b5cf6;color:#09051c;font-weight:800}.danger{background:#ff3b55;color:white}</style>
+</head>
+<body><main class="card"><div class="mark" aria-hidden="true">SHIELD</div><h1>SHIELD Safety Prototype</h1><p class="muted">Your Safety. Your Voice. Your Protection.</p><p id="status">Demo is ready.</p><button id="toggle">Activate protection</button> <button class="danger" id="alert">Test alert</button></main>
+<script>
+'use strict';
+let active=false;
+const status=document.querySelector('#status');
+document.querySelector('#toggle').addEventListener('click',()=>{active=!active;status.textContent=active?'Protection active in demo mode.':'Protection inactive.';document.querySelector('#toggle').textContent=active?'Stop protection':'Activate protection'});
+document.querySelector('#alert').addEventListener('click',()=>{status.textContent=active?'Demo alert activated. No person was contacted.':'Demo alert logged, but protection is inactive.'});
+</script>
+</body>
+</html>
